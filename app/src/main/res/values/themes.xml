@@ -1,0 +1,8 @@
+<resources>
+    <!-- Window theme only. All in-app styling comes from AmalTheme in Compose. -->
+    <style name="Theme.AmalTracker" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
