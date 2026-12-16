@@ -19,7 +19,12 @@ fun config(name: String): String =
 
 android {
     namespace = "app.amaltracker"
-    compileSdk = 37
+    // Compose 1.13 needs the 37.1+ platform; 37.2 is the current minor release.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "app.amaltracker"
