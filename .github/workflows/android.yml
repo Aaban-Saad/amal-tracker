@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21  # adhan2's JVM jar is Java 21 bytecode; unit tests load it
 
       - uses: gradle/actions/setup-gradle@v4
 
