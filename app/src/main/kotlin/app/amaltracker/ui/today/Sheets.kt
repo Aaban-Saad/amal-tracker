@@ -1,0 +1,348 @@
+package app.amaltracker.ui.today
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import app.amaltracker.data.repo.Snapshot
+import app.amaltracker.domain.Prayer
+import app.amaltracker.domain.SalahProfile
+import app.amaltracker.domain.SalahTier
+import app.amaltracker.domain.SalahTiers
+import app.amaltracker.domain.SalahTiming
+import app.amaltracker.domain.ScaleReason
+import app.amaltracker.domain.TrackingType
+import app.amaltracker.domain.percent
+import app.amaltracker.ui.MainViewModel
+import app.amaltracker.ui.common.AmalOrb
+import app.amaltracker.ui.common.Chip
+import app.amaltracker.ui.common.Glyph
+import app.amaltracker.ui.common.GlyphIcon
+import app.amaltracker.ui.common.PrimaryButton
+import app.amaltracker.ui.common.SecondaryButton
+import app.amaltracker.ui.common.Segmented
+import app.amaltracker.ui.common.ToggleRow
+import app.amaltracker.ui.theme.AmalColors
+import app.amaltracker.ui.theme.glass
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AmalSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = AmalColors.SheetSurface,
+        scrimColor = AmalColors.Scrim,
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+    ) {
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp),
+        ) { content() }
+    }
+}
+
+private fun scaleLabel(p: SalahProfile) = if (p == SalahProfile.MOSQUE) "Mosque" else "Home"
+
+private fun tierDescription(t: SalahTier, scale: SalahProfile): String = when (scale) {
+    SalahProfile.MOSQUE -> when (t) {
+        SalahTier.BEST -> "With the first takbir in jamaat"
+        SalahTier.VERY_GOOD -> "Joined the congregation"
+        SalahTier.GOOD -> "Joined late, made up rakats"
+        SalahTier.ALONE_ON_TIME -> "Prayed alone within the time"
+        SalahTier.QADA -> "Made up after the time"
+        SalahTier.MISSED -> "Not prayed"
+    }
+    SalahProfile.HOME -> when (t) {
+        SalahTier.BEST -> "Within 15 minutes of the adhan, with the sunnah"
+        SalahTier.VERY_GOOD -> "Within its time"
+        SalahTier.GOOD -> "In the last 30 minutes of its time"
+        SalahTier.ALONE_ON_TIME -> ""
+        SalahTier.QADA -> "Made up after the time"
+        SalahTier.MISSED -> "Not prayed"
+    }
+}
+
+private fun tierTitle(t: SalahTier, scale: SalahProfile): String = when (scale) {
+    SalahProfile.MOSQUE -> t.mosqueLabel ?: t.name
+    SalahProfile.HOME -> when (t) {
+        SalahTier.BEST -> "Early, with sunnah"
+        SalahTier.VERY_GOOD -> "On time"
+        SalahTier.GOOD -> "Late in its time"
+        else -> t.homeLabel ?: t.name
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel, onDismiss: () -> Unit) {
+    val log = card.log
+    val times = runCatching { s.prayers?.times(date) }.getOrNull()
+    val prayer = card.prayer
+    val now = s.now()
+    val initialAt: LocalDateTime = log?.prayedAt?.let { LocalDateTime.parse(it) } ?: run {
+        val start = times?.start(prayer)
+        when {
+            start == null -> if (date == s.today()) now else date.atTime(12, 0)
+            date == s.today() && now >= start -> now
+            else -> start.plusMinutes(5)
+        }
+    }
+    var prayedAt by remember { mutableStateOf(initialAt) }
+    var sunnah by remember { mutableStateOf(log?.withSunnah ?: false) }
+    var scale by remember { mutableStateOf(log?.scale?.let { SalahProfile.valueOf(it) } ?: s.scale) }
+    var reason by remember { mutableStateOf(log?.scaleReason?.let { ScaleReason.valueOf(it) }) }
+    var tier by remember { mutableStateOf(log?.tier?.let { SalahTier.valueOf(it) }) }
+    var pickTime by remember { mutableStateOf(false) }
+
+    val timing = times?.let { SalahTiers.timing(prayer, prayedAt, it) }
+    val best = if (timing == null) SalahTier.BEST else SalahTiers.bestAllowed(scale, timing, sunnah)
+    val allowed = SalahTiers.allowed(scale, best)
+    if (tier != null && tier !in allowed) tier = null
+    val overrides = card.amal.latest.tiers
+
+    AmalSheet(onDismiss) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            AmalOrb(card.amal, size = 44.dp, showIcon = false)
+            Column {
+                Text(prayer.displayName, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    times?.let { "Adhan ${it.start(prayer).format(TIME_AMPM)} · ends ${it.end(prayer).format(TIME_AMPM)}" }
+                        ?: "Set your location in Profile for prayer times",
+                    style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+
+        // When it was prayed
+        Row(
+            Modifier.fillMaxWidth().glass().clickable { pickTime = true }.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Prayed at", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+                Text(prayedAt.format(TIME_AMPM), style = MaterialTheme.typography.titleMedium)
+            }
+            Text(
+                when (timing) {
+                    SalahTiming.BEFORE_TIME -> "Before its time"
+                    SalahTiming.EARLY -> "Early"
+                    SalahTiming.IN_TIME -> "In its time"
+                    SalahTiming.LATE -> "Late in its time"
+                    SalahTiming.QADA -> "After its time"
+                    null -> ""
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = if (timing == SalahTiming.QADA || timing == SalahTiming.BEFORE_TIME) AmalColors.GoldText else AmalColors.GlowText,
+            )
+            Spacer(Modifier.size(10.dp))
+            GlyphIcon(Glyph.Edit, size = 18.dp, color = AmalColors.TextMuted)
+        }
+        Spacer(Modifier.height(8.dp))
+        Column(Modifier.glass()) {
+            ToggleRow("With the sunnah prayers", null, sunnah) { sunnah = it }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        Text("Scale", style = MaterialTheme.typography.labelMedium, color = AmalColors.TextMuted)
+        Spacer(Modifier.height(6.dp))
+        Segmented(SalahProfile.entries, scale, { scaleLabel(it) + if (it == s.scale) " (yours)" else "" }) { scale = it }
+        if (scale != s.scale) {
+            Text(
+                "Using the ${scaleLabel(scale).lowercase()} scale for this prayer needs a reason. Your groups will see a small marker.",
+                style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle, modifier = Modifier.padding(top = 8.dp),
+            )
+            FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ScaleReason.entries.forEach { r -> Chip(r.label, reason == r) { reason = r } }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        if (timing == SalahTiming.BEFORE_TIME) {
+            Text(
+                "That time is before ${prayer.displayName} begins. Change the time, or mark it missed.",
+                style = MaterialTheme.typography.bodySmall, color = AmalColors.GoldText, modifier = Modifier.padding(bottom = 8.dp),
+            )
+        } else if (timing != null && scale == SalahProfile.HOME) {
+            Text(
+                "Suggested from the time: ${tierTitle(best ?: SalahTier.MISSED, scale)}. You can pick a lower tier, not a higher one.",
+                style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle, modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SalahTier.forProfile(scale).forEach { t ->
+                val enabled = t in allowed
+                val on = t == tier
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .alpha(if (enabled) 1f else 0.35f)
+                        .then(if (on) Modifier.background(AmalColors.Glow.copy(alpha = 0.14f), RoundedCornerShape(18.dp)).border(1.dp, AmalColors.Glow.copy(alpha = 0.5f), RoundedCornerShape(18.dp)) else Modifier.glass(RoundedCornerShape(18.dp)))
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable(enabled = enabled) { tier = t }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        Modifier.size(18.dp).clip(CircleShape)
+                            .then(if (on) Modifier.background(AmalColors.Glow) else Modifier.border(2.dp, AmalColors.TextMuted, CircleShape)),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(tierTitle(t, scale), style = MaterialTheme.typography.labelLarge)
+                        Text(tierDescription(t, scale), style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+                    }
+                    Text("${t.percent(scale, overrides) ?: 0}%", style = MaterialTheme.typography.labelLarge, color = AmalColors.TextSecondary)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        PrimaryButton("Save", enabled = tier != null && (scale == s.scale || reason != null)) {
+            val t = tier ?: return@PrimaryButton
+            val id = card.amal.id
+            val at = prayedAt
+            val sc = scale
+            val rs = reason
+            val sn = sunnah
+            vm.act { setSalah(id, date, t, at, sn, sc, rs) }
+            onDismiss()
+        }
+        if (log != null) {
+            Spacer(Modifier.height(8.dp))
+            SecondaryButton("Clear this log", color = AmalColors.TextMuted) {
+                val id = card.amal.id
+                vm.act { clear(id, date) }
+                onDismiss()
+            }
+        }
+    }
+
+    if (pickTime) {
+        val state = rememberTimePickerState(prayedAt.hour, prayedAt.minute, is24Hour = false)
+        AlertDialog(
+            onDismissRequest = { pickTime = false },
+            containerColor = AmalColors.NightRaised,
+            confirmButton = {
+                TextButton(onClick = {
+                    val t = LocalTime.of(state.hour, state.minute)
+                    // Days run Fajr to Fajr: a time before Fajr belongs to the night after this date.
+                    val fajr = times?.fajr?.toLocalTime() ?: LocalTime.MIDNIGHT
+                    val afterMidnight = prayer != Prayer.FAJR && t < fajr
+                    prayedAt = (if (afterMidnight) date.plusDays(1) else date).atTime(t)
+                    pickTime = false
+                }) { Text("Set") }
+            },
+            dismissButton = { TextButton(onClick = { pickTime = false }) { Text("Cancel") } },
+            text = { TimePicker(state) },
+        )
+    }
+}
+
+@Composable
+fun CountSheet(row: AmalRow, date: LocalDate, vm: MainViewModel, onDismiss: () -> Unit) {
+    val a = row.amal
+    var value by remember { mutableIntStateOf(row.log?.value ?: 0) }
+    val target = if (row.isQuota) row.quotaTimes else a.latest.target
+    val unit = when {
+        row.isQuota -> "times"
+        a.trackingType == TrackingType.DURATION -> "minutes"
+        else -> a.template.unit ?: "times"
+    }
+    val steps = when {
+        row.isQuota -> listOf(1)
+        a.trackingType == TrackingType.DURATION -> listOf(5, 15, 30)
+        target >= 50 -> listOf(1, 10, 33)
+        else -> listOf(1, 5, 10)
+    }
+    AmalSheet(onDismiss) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            AmalOrb(a, size = 44.dp)
+            Column {
+                Text(a.name, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    if (row.isQuota) "Goal: $target $unit ${if (row.amal.latest.recurrence.rule is app.amaltracker.domain.Rule.WeeklyQuota) "this week" else "this month"}" else "Goal: $target $unit",
+                    style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+                )
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            StepButton(Glyph.Minus, "Less") { value = (value - steps.first()).coerceAtLeast(0) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("$value", style = MaterialTheme.typography.displayLarge)
+                Text("of $target $unit", style = MaterialTheme.typography.bodyMedium, color = AmalColors.TextMuted)
+            }
+            StepButton(Glyph.Plus, "More") { value += steps.first() }
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            steps.drop(if (steps.size > 1) 1 else 0).forEach { st -> Chip("+$st", false) { value += st } }
+            Chip("Goal", value == target) { value = target }
+        }
+        Spacer(Modifier.height(24.dp))
+        PrimaryButton("Save") {
+            val id = a.id
+            val v = value
+            vm.act { setValue(id, date, v) }
+            onDismiss()
+        }
+        if (row.log != null) {
+            Spacer(Modifier.height(8.dp))
+            SecondaryButton("Clear this log", color = AmalColors.TextMuted) {
+                val id = a.id
+                vm.act { clear(id, date) }
+                onDismiss()
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepButton(glyph: Glyph, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(64.dp).glass(CircleShape).clickable(onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { GlyphIcon(glyph, size = 26.dp) }
+}

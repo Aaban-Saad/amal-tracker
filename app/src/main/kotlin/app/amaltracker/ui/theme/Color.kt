@@ -11,7 +11,7 @@ object AmalColors {
     val Void = Color(0xFF070B14)          // behind everything
     val Night = Color(0xFF0A1020)         // app background base
     val NightRaised = Color(0xFF121A2E)   // avatar rings, solid chips
-    val SheetSurface = Color(0xEB161E32)  // bottom sheets, 92%
+    val SheetSurface = Color(0xFF161E32)  // bottom sheets, opaque: no real blur behind, so any see-through reads as clutter
     val NavSurface = Color(0xC7141C2E)    // floating pill nav, 78%
     val Scrim = Color(0x8C03060E)         // behind sheets, 55%
 

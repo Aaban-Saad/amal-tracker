@@ -5,10 +5,20 @@ import androidx.room.RoomDatabase
 
 /** Local source of truth. The app works fully offline against this. */
 @Database(
-    entities = [CategoryEntity::class],
-    version = 1,
+    entities = [
+        ProfileEntity::class,
+        CategoryEntity::class,
+        TemplateEntity::class,
+        VersionEntity::class,
+        UserAmalEntity::class,
+        UserAmalHistoryEntity::class,
+        LogEntity::class,
+        ExcuseEntity::class,
+        DayScoreEntity::class,
+    ],
+    version = 2,
     exportSchema = true,
 )
 abstract class AmalDatabase : RoomDatabase() {
-    abstract fun categoryDao(): CategoryDao
+    abstract fun amalDao(): AmalDao
 }

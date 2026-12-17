@@ -1,8 +1,10 @@
 package app.amaltracker.ui.theme
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 
 /** The app is dark only, as in the prototype. */
 private val AmalColorScheme = darkColorScheme(
@@ -33,6 +35,8 @@ fun AmalTheme(content: @Composable () -> Unit) {
         colorScheme = AmalColorScheme,
         typography = AmalTypography,
         shapes = AmalShapes,
-        content = content,
-    )
+    ) {
+        // Screens draw on gradients, not Surfaces, so set the default text colour here.
+        CompositionLocalProvider(LocalContentColor provides AmalColors.TextPrimary, content = content)
+    }
 }

@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import app.amaltracker.ui.home.HomeScreen
+import app.amaltracker.ui.AppRoot
 import app.amaltracker.ui.theme.AmalTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -19,7 +19,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             AmalTheme {
-                HomeScreen()
+                AppRoot()
             }
         }
     }
