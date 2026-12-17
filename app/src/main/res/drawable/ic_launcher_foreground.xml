@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder mark: a round glowing canopy on a small island. Replaced with real art in M4. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FF2FA36E" android:pathData="M34,70 Q54,62 74,70 Q66,80 54,82 Q42,80 34,70 Z" />
+    <path android:fillColor="#FF6B4430" android:pathData="M51,52 L57,52 L58,70 L50,70 Z" />
+    <path android:fillColor="#FF3DDC97" android:pathData="M54,30 m-18,0 a18,16 0 1,0 36,0 a18,16 0 1,0 -36,0" />
+    <path android:fillColor="#FF5EE0A0" android:pathData="M42,44 m-10,0 a10,9 0 1,0 20,0 a10,9 0 1,0 -20,0" />
+    <path android:fillColor="#FF5EE0A0" android:pathData="M66,44 m-10,0 a10,9 0 1,0 20,0 a10,9 0 1,0 -20,0" />
+    <path android:fillColor="#99FFFFFF" android:pathData="M46,25 m-5,0 a5,3 0 1,0 10,0 a5,3 0 1,0 -10,0" />
+</vector>
