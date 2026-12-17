@@ -14,6 +14,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write   # only used to update the latest debug release on main
     steps:
       - uses: actions/checkout@v4
 
@@ -52,6 +54,19 @@ jobs:
           name: amal-tracker-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Publish latest debug release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk amal-tracker-debug.apk
+          gh release delete debug-latest --cleanup-tag --yes || true
+          gh release create debug-latest amal-tracker-debug.apk \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Latest debug build" \
+            --notes "Debug APK built from main at ${GITHUB_SHA::7}. Replaced on every push to main. Download amal-tracker-debug.apk below and open it on your phone to install."
 
       - uses: actions/upload-artifact@v4
         if: failure()
