@@ -2,6 +2,7 @@
 // with no Android imports, so they can be unit tested on any JVM.
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 java {
@@ -17,6 +18,8 @@ kotlin {
 
 dependencies {
     implementation(libs.kotlinx.coroutines.core)
+    api(libs.kotlinx.serialization.json)
+    implementation(libs.adhan)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.junit)
 }
