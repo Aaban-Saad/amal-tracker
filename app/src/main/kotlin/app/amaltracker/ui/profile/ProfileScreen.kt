@@ -41,6 +41,12 @@ import app.amaltracker.domain.PrayerCalculator
 import app.amaltracker.domain.PrayerMethod
 import app.amaltracker.domain.SalahProfile
 import app.amaltracker.ui.MainViewModel
+import app.amaltracker.ui.account.rememberGoogleSignIn
+import app.amaltracker.data.sync.SyncStatus
+import app.amaltracker.update.UpdateChecker
+import android.text.format.DateUtils
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.amaltracker.ui.amals.fieldColors
 import app.amaltracker.ui.common.Chip
 import app.amaltracker.ui.common.Divider
@@ -60,6 +66,12 @@ import app.amaltracker.ui.today.TIME_AMPM
 fun ProfileScreen(s: Snapshot, xp: Long, vm: MainViewModel, onMyAmals: () -> Unit, onExcuses: () -> Unit, onPrayer: () -> Unit) {
     val p = s.profile
     var renaming by remember { mutableStateOf(false) }
+    var signingOut by remember { mutableStateOf(false) }
+    var unsynced by remember { mutableStateOf(false) }
+    val sync by vm.sync.collectAsStateWithLifecycle()
+    val update by vm.update.collectAsStateWithLifecycle()
+    val uri = LocalUriHandler.current
+    val signIn = rememberGoogleSignIn(vm) { vm.signedIn() }
 
     Column(
         Modifier.statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 120.dp),
@@ -73,9 +85,23 @@ fun ProfileScreen(s: Snapshot, xp: Long, vm: MainViewModel, onMyAmals: () -> Uni
                 ) { Text(p.displayName.take(1).uppercase(), style = MaterialTheme.typography.titleLarge, color = AmalColors.OnGlow) }
                 Column(Modifier.weight(1f)) {
                     Text(p.displayName, style = MaterialTheme.typography.titleMedium)
-                    Text("On this phone only. Sign-in comes next.", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+                    Text(sync.email ?: "On this phone only", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
                 }
                 Tag("Level ${Levels.levelFor(xp)}", AmalColors.GoldText)
+            }
+        }
+
+        SectionTitle("Account")
+        GlassCard(padding = 0.dp) {
+            if (sync.userId == null) {
+                SettingRow(
+                    "Sign in with Google", "Back up your amals and use them on another phone.",
+                    leading = { Bubble("☁️") }, onClick = signIn,
+                )
+            } else {
+                SettingRow("Sync", syncLine(sync), leading = { Bubble("☁️") }, onClick = { vm.syncNow() })
+                Divider()
+                SettingRow("Sign out", "Your data stays in your account.", leading = { Bubble("🚪") }, onClick = { signingOut = true })
             }
         }
 
@@ -108,9 +134,47 @@ fun ProfileScreen(s: Snapshot, xp: Long, vm: MainViewModel, onMyAmals: () -> Uni
                 vm.act { updateProfile { it.copy(privacy = if (on) "score_only" else "details") } }
             }
         }
+        update?.let { u ->
+            SectionTitle("Update")
+            GlassCard(padding = 0.dp) {
+                SettingRow(
+                    "A new version is ready", "Download it, then open the file to install over this one. Your data stays.",
+                    leading = { Bubble("⬇️") }, onClick = { uri.openUri(u.downloadUrl) },
+                )
+            }
+        }
         Text(
-            "Version ${BuildConfig.VERSION_NAME}",
+            "Version ${BuildConfig.VERSION_NAME}" + when {
+                !UpdateChecker.enabled -> " · local build"
+                update == null -> ""
+                else -> " · update available"
+            } + (BuildConfig.GIT_SHA.take(7).takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""),
             style = MaterialTheme.typography.bodySmall, color = AmalColors.TextFaint, modifier = Modifier.padding(top = 20.dp),
+        )
+    }
+
+    if (signingOut) {
+        AlertDialog(
+            onDismissRequest = { signingOut = false },
+            containerColor = AmalColors.NightRaised,
+            title = { Text("Sign out?") },
+            text = { Text("Your amals stay in your account. This phone's copy is removed until you sign in again.") },
+            confirmButton = {
+                TextButton(onClick = { signingOut = false; vm.signOut(force = false) { unsynced = true } }) { Text("Sign out") }
+            },
+            dismissButton = { TextButton(onClick = { signingOut = false }) { Text("Cancel") } },
+        )
+    }
+    if (unsynced) {
+        AlertDialog(
+            onDismissRequest = { unsynced = false },
+            containerColor = AmalColors.NightRaised,
+            title = { Text("Changes not uploaded") },
+            text = { Text("${sync.pending} changes haven't reached your account yet, maybe because you're offline. Signing out now deletes them.") },
+            confirmButton = {
+                TextButton(onClick = { unsynced = false; vm.signOut(force = true) {} }) { Text("Sign out anyway", color = AmalColors.Error) }
+            },
+            dismissButton = { TextButton(onClick = { unsynced = false }) { Text("Keep me signed in") } },
         )
     }
 
@@ -133,6 +197,14 @@ fun ProfileScreen(s: Snapshot, xp: Long, vm: MainViewModel, onMyAmals: () -> Uni
             dismissButton = { TextButton(onClick = { renaming = false }) { Text("Cancel") } },
         )
     }
+}
+
+private fun syncLine(s: SyncStatus): String = when {
+    s.running -> "Syncing…"
+    s.error != null -> "Couldn't sync: ${s.error.take(80)}. Tap to retry."
+    s.pending > 0 -> "${s.pending} changes waiting to upload"
+    s.lastSync != null -> "Up to date · " + DateUtils.getRelativeTimeSpanString(s.lastSync)
+    else -> "Tap to sync now"
 }
 
 @Composable

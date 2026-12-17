@@ -59,7 +59,7 @@ sealed interface AppState {
 /**
  * The single place that reads and writes local data. Every change goes to
  * Room, then scores are recalculated from the changed day forward.
- * (M2 adds an outbox in the same transaction.)
+ * SQLite triggers queue each change for sync in the same transaction.
  */
 @Singleton
 class AmalRepository @Inject constructor(
@@ -130,7 +130,8 @@ class AmalRepository @Inject constructor(
 
     // ---------------------------------------------------------------- seed
 
-    private suspend fun seed() {
+    /** Categories and built-in amals; safe to run again. */
+    suspend fun seed() {
         val t = now()
         dao.insertCategories(CATEGORY_SEED)
         dao.upsertTemplates(BuiltIns.ALL.map {
@@ -164,15 +165,18 @@ class AmalRepository @Inject constructor(
         locationName: String?,
         method: PrayerMethod,
         asr: AsrMethod,
+        /** The signed-in account, or null for a guest on this phone only. */
+        accountId: String? = null,
     ) {
         seed()
         val t = now()
         val zone = ZoneId.systemDefault()
-        val id = Ids.random()
+        val id = accountId ?: Ids.random()
         var p = ProfileEntity(
             id = id, displayName = name.trim().ifBlank { "Friend" }, salahProfile = scale.name, timezone = zone.id,
             prayerMethod = method.name, asrMethod = asr.name, latitude = latitude, longitude = longitude,
-            locationName = locationName, startDate = LocalDate.now(zone).toString(), createdAt = t, updatedAt = t,
+            locationName = locationName, startDate = LocalDate.now(zone).toString(), isGuest = accountId == null,
+            createdAt = t, updatedAt = t,
         )
         // Start on the current amal day (before Fajr that is still yesterday).
         val start = Snapshot(p, emptyList(), emptyList(), emptyList()).today()

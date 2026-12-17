@@ -154,7 +154,7 @@ private fun Tabs(
     BackdropBox(current.backdrop) {
         when (current) {
             Tab.TODAY -> TodayScreen(s, cache, vm, onNewAmal)
-            Tab.GROUPS -> ComingSoon("Groups", "Make a group, share a code, and see each other's trees. Arrives after sign-in.")
+            Tab.GROUPS -> ComingSoon("Groups", "Make a group, share a code, and see each other's trees. Sign in from Profile now so your history is ready.")
             Tab.NAFS -> NafsTab(latest, app.amaltracker.ui.today.displayHealth(cache, s.today(), s.today()))
             Tab.STATS -> ComingSoon("Stats", "Heatmap, trends, salah quality and Quran progress, all from your logs on this phone.")
             Tab.PROFILE -> ProfileScreen(s, latest?.xp ?: 0, vm, onMyAmals, onExcuses, onPrayer)

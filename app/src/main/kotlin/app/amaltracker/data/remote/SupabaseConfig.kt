@@ -9,4 +9,5 @@ object SupabaseConfig {
     val googleWebClientId: String = BuildConfig.GOOGLE_WEB_CLIENT_ID
 
     val isConfigured: Boolean get() = url.isNotBlank() && key.isNotBlank()
+    val canSignIn: Boolean get() = isConfigured && googleWebClientId.isNotBlank()
 }

@@ -68,4 +68,18 @@ In the Supabase dashboard, **Authentication > Sign In / Providers > Google**:
 3. Client secret: paste the Web client secret.
 4. Save.
 
-Then put the Web client ID in `GOOGLE_WEB_CLIENT_ID` (local.properties and the GitHub variable). The app passes it to Credential Manager, gets an ID token from Google and hands it to Supabase. Sign-in itself is built in milestone M2.
+Then put the Web client ID in `GOOGLE_WEB_CLIENT_ID` (local.properties and the GitHub variable). The app passes it to Credential Manager, gets an ID token from Google and hands it to Supabase. Sign-in is built (M2); until this ID is set, the app's sign-in button says it isn't set up yet.
+
+The Android client from step 4 needs no value in the app: Google matches it by package name and the SHA-1 of the signing key (`CD:96:DC:01:9B:99:DD:3F:9D:A2:45:DB:4A:0A:15:B7:3A:18:E5:D8` for the shared key). A build signed with any other key gets a sign-in error.
+
+## 4. Database migrations
+
+`supabase/migrations/` holds the schema. The M2 migration is already applied to the project. Apply new ones with `supabase db push` (section 1).
+
+## 5. Keep-alive and backups (GitHub Actions)
+
+- **Keep-alive** (`.github/workflows/keep-alive.yml`) calls `keep_alive()` twice a week so the free project doesn't pause. It uses the `SUPABASE_URL` and `SUPABASE_KEY` repository **variables**.
+- **Backup** (`.github/workflows/backup.yml`) dumps the database every Friday, encrypts it and keeps it 90 days as a workflow artifact. Add two repository **secrets**:
+  - `SUPABASE_DB_URL`: Supabase dashboard > Connect > **Session pooler** connection string, with your database password filled in. (The direct connection is IPv6-only, which GitHub runners can't reach.)
+  - `BACKUP_PASSPHRASE`: a long random passphrase. Keep a copy outside GitHub: without it a backup can't be opened.
+- Restore a backup: `gpg -d backup.sql.gz.gpg | gunzip | psql "<connection string>"`.

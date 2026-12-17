@@ -31,6 +31,8 @@ import app.amaltracker.domain.PrayerCalculator
 import app.amaltracker.domain.PrayerMethod
 import app.amaltracker.domain.SalahProfile
 import app.amaltracker.ui.MainViewModel
+import app.amaltracker.ui.account.rememberGoogleSignIn
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.amaltracker.ui.amals.fieldColors
 import app.amaltracker.ui.common.GlassCard
 import app.amaltracker.ui.common.Glyph
@@ -47,7 +49,10 @@ import app.amaltracker.ui.theme.AmalColors
 import app.amaltracker.ui.theme.Backdrop
 import app.amaltracker.ui.theme.BackdropBox
 
-/** First run: a welcome, then name, salah profile and location. Sign-in arrives in M2. */
+/**
+ * First run: a welcome with Google sign-in (which restores an existing
+ * account), then name, salah profile and location for a new one.
+ */
 @Composable
 fun OnboardingScreen(vm: MainViewModel) {
     var step by rememberSaveable { mutableStateOf(0) }
@@ -55,6 +60,18 @@ fun OnboardingScreen(vm: MainViewModel) {
     var scale by rememberSaveable { mutableStateOf(SalahProfile.MOSQUE) }
     var place by rememberSaveable(stateSaver = placeSaver) { mutableStateOf<Place?>(null) }
     var busy by rememberSaveable { mutableStateOf(false) }
+    val sync by vm.sync.collectAsStateWithLifecycle()
+    val signIn = rememberGoogleSignIn(vm) {
+        busy = true
+        vm.signedIn { restored ->
+            busy = false
+            // A restored account goes straight to Today; a new one still needs its settings.
+            if (!restored) {
+                name = name.ifBlank { vm.sync.value.name.orEmpty() }
+                step = 1
+            }
+        }
+    }
 
     BackdropBox(Backdrop.Dawn) {
         if (step == 0) {
@@ -72,7 +89,14 @@ fun OnboardingScreen(vm: MainViewModel) {
                     style = MaterialTheme.typography.bodyLarge, color = AmalColors.TextSecondary, textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.weight(1f))
-                PrimaryButton("Get started") { step = 1 }
+                PrimaryButton("Get started", enabled = !busy) { step = 1 }
+                Spacer(Modifier.height(8.dp))
+                SecondaryButton(if (busy) "Restoring…" else "Sign in with Google", enabled = !busy) { signIn() }
+                Text(
+                    "Sign in to keep your amals safe and use them on another phone. You can also start now and sign in later from Profile.",
+                    style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
         } else {
             Column(
@@ -81,6 +105,9 @@ fun OnboardingScreen(vm: MainViewModel) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text("A few things first", style = MaterialTheme.typography.headlineSmall)
+                sync.email?.let {
+                    Text("Signed in as $it", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+                }
                 OutlinedTextField(
                     value = name, onValueChange = { name = it.take(30) }, singleLine = true,
                     label = { Text("Your name") }, modifier = Modifier.fillMaxWidth(), colors = fieldColors(), shape = RoundedCornerShape(16.dp),
@@ -110,7 +137,7 @@ fun OnboardingScreen(vm: MainViewModel) {
                 PrimaryButton("Start", enabled = name.isNotBlank() && !busy) {
                     busy = true
                     val (m, a) = p?.let { PrayerCalculator.suggest(it.latitude, it.longitude) } ?: (PrayerMethod.MUSLIM_WORLD_LEAGUE to AsrMethod.STANDARD)
-                    vm.act { createGuestProfile(name, scale, p?.latitude, p?.longitude, p?.name, m, a) }
+                    vm.act { createGuestProfile(name, scale, p?.latitude, p?.longitude, p?.name, m, a, accountId = sync.userId) }
                 }
                 if (p == null) {
                     Text(

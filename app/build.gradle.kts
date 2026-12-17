@@ -36,6 +36,10 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"${config("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${config("SUPABASE_KEY")}\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${config("GOOGLE_WEB_CLIENT_ID")}\"")
+        // The commit CI built from, for the in-app update check. Blank on a laptop.
+        buildConfigField("String", "GIT_SHA", "\"${System.getenv("GITHUB_SHA").orEmpty()}\"")
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // One shared signing key, so every build (laptop or CI) has the same
@@ -78,6 +82,9 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Migration tests read the exported schemas.
+android.sourceSets.getByName("androidTest").assets.directories.add("$projectDir/schemas")
+
 dependencies {
     implementation(project(":domain"))
 
@@ -114,4 +121,8 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
+
+    androidTestImplementation(libs.room.testing)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
 }

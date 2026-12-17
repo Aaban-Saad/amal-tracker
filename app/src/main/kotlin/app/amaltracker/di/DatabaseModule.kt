@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.room.Room
 import app.amaltracker.data.local.AmalDatabase
 import app.amaltracker.data.local.AmalDao
+import app.amaltracker.data.local.SyncDao
+import app.amaltracker.data.local.SyncTriggers
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -21,8 +25,15 @@ object DatabaseModule {
             // Version 1 (M0) only held seed categories, so it can be dropped.
             // From version 2 on, every schema change ships with a migration.
             .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
+            .addMigrations(SyncTriggers.MIGRATION_2_3)
+            .addCallback(object : RoomDatabase.Callback() {
+                override fun onCreate(db: SupportSQLiteDatabase) = SyncTriggers.CREATE.forEach(db::execSQL)
+            })
             .build()
 
     @Provides
     fun amalDao(db: AmalDatabase): AmalDao = db.amalDao()
+
+    @Provides
+    fun syncDao(db: AmalDatabase): SyncDao = db.syncDao()
 }
