@@ -120,7 +120,11 @@ fun MemberScreen(s: Snapshot, vm: MainViewModel, gid: String, uid: String, onBac
                     Avatar(m.name, 56.dp, highlight = m.isMe)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(m.name + if (m.isMe) " (you)" else "", style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                            // The name gives way first, so a role tag like "Admin" is never cut.
+                            Text(
+                                m.name + if (m.isMe) " (you)" else "", style = MaterialTheme.typography.titleLarge, maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                            )
                             if (m.role != "member") Tag(m.role.replaceFirstChar { it.uppercase() }, Tone.Warm)
                         }
                         val since = java.time.Instant.ofEpochMilli(m.joinedAt).atZone(ZoneId.systemDefault()).toLocalDate()
