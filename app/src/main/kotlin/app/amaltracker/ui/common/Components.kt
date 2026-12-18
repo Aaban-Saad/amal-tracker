@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -58,6 +59,7 @@ import app.amaltracker.domain.Category
 import app.amaltracker.domain.Prayer
 import app.amaltracker.ui.theme.AmalColors
 import app.amaltracker.ui.theme.AmalRadii
+import app.amaltracker.ui.theme.AmalSpacing
 import app.amaltracker.ui.theme.PillShape
 import app.amaltracker.ui.theme.StatusBarIcons
 import app.amaltracker.ui.theme.accentBrush
@@ -368,7 +370,9 @@ fun SkyColumn(sky: Sky, heroHeight: Dp, scroll: ScrollState = rememberScrollStat
     val past by remember(limit) { derivedStateOf { scroll.value > limit } }
     StatusBarIcons(dark = if (past) !AmalColors.isDark else sky.light)
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.verticalScroll(scroll).padding(bottom = 120.dp), content = content)
+        // Room for the tab bar plus the system navigation bar, which is much
+        // taller in 3-button mode than with gestures.
+        Column(Modifier.verticalScroll(scroll).navigationBarsPadding().padding(bottom = AmalSpacing.navClearance), content = content)
         val a by animateFloatAsState(if (past) 1f else 0f, tween(200), label = "statusScrim")
         Box(
             Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)

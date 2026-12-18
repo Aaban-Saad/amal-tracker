@@ -29,4 +29,15 @@ val AmalShapes = Shapes(
 object AmalSpacing {
     val screen = 16.dp
     val navHeight = 74.dp
+
+    /** Gap between the floating tab bar and the system navigation bar. */
+    val navBottom = 14.dp
+
+    /**
+     * How much room a tab's content leaves at the bottom so its last item
+     * scrolls clear of the tab bar, plus a little breathing room. The system
+     * navigation bar's own height (small with gestures, about 48dp with the
+     * 3-button bar) is added on top of this with navigationBarsPadding().
+     */
+    val navClearance = navHeight + navBottom + 16.dp
 }

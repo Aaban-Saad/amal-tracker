@@ -88,7 +88,7 @@ fun AppRoot(vm: MainViewModel = hiltViewModel()) {
         }
         SnackbarHost(
             snackbar,
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 104.dp, start = 16.dp, end = 16.dp),
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = AmalSpacing.navClearance, start = 16.dp, end = 16.dp),
         ) { Snackbar(it, shape = PillShape, containerColor = AmalColors.ink, contentColor = AmalColors.bg) }
     }
 }
@@ -202,7 +202,7 @@ private fun Tabs(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = AmalSpacing.navBottom),
         )
     }
 }
