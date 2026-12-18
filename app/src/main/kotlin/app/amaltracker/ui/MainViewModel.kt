@@ -1,5 +1,6 @@
 package app.amaltracker.ui
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.amaltracker.data.repo.AmalRepository
@@ -7,8 +8,10 @@ import app.amaltracker.data.repo.GroupRepository
 import app.amaltracker.data.sync.Syncer
 import app.amaltracker.update.Update
 import app.amaltracker.update.UpdateChecker
+import app.amaltracker.update.UpdatePrompt
 import dagger.Lazy
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.jan.supabase.SupabaseClient
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +31,7 @@ class MainViewModel @Inject constructor(
     val syncer: Syncer,
     val groups: GroupRepository,
     val supabase: Lazy<SupabaseClient>,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
     val state = repo.state
     val dayScores = repo.dayScores
@@ -36,11 +40,30 @@ class MainViewModel @Inject constructor(
     private val _update = MutableStateFlow<Update?>(null)
     val update = _update.asStateFlow()
 
+    /** The update while Today should prompt for it; null once put off or downloaded. */
+    private val _updatePrompt = MutableStateFlow<Update?>(null)
+    val updatePrompt = _updatePrompt.asStateFlow()
+
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages = _messages.asSharedFlow()
 
     init {
-        viewModelScope.launch { _update.value = UpdateChecker.check() }
+        viewModelScope.launch {
+            val update = UpdateChecker.check()
+            _update.value = update
+            if (update != null && UpdatePrompt.due(context, update)) _updatePrompt.value = update
+        }
+    }
+
+    /** Hides the prompt until a newer version comes out or a few days pass. */
+    fun updateLater() {
+        _updatePrompt.value?.let { UpdatePrompt.later(context, it) }
+        _updatePrompt.value = null
+    }
+
+    /** After Download: hidden for now, back next launch if it still isn't installed. */
+    fun updateDownloading() {
+        _updatePrompt.value = null
     }
 
     fun act(message: String? = null, block: suspend AmalRepository.() -> Unit) {

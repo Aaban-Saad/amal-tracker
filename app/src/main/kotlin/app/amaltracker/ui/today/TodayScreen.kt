@@ -47,6 +47,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,6 +61,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -77,7 +79,10 @@ import app.amaltracker.ui.common.AmalTile
 import app.amaltracker.ui.common.Banner
 import app.amaltracker.ui.common.Glyph
 import app.amaltracker.ui.common.GlyphIcon
+import app.amaltracker.ui.common.IconTile
 import app.amaltracker.ui.common.InfoCard
+import app.amaltracker.ui.common.PrimaryButton
+import app.amaltracker.ui.common.SecondaryButton
 import app.amaltracker.ui.common.MeterBar
 import app.amaltracker.ui.common.OrbWell
 import app.amaltracker.ui.common.RoundIconButton
@@ -121,10 +126,20 @@ fun TodayScreen(
     var salahFor by remember { mutableStateOf<SalahCard?>(null) }
     var countFor by remember { mutableStateOf<AmalRow?>(null) }
     var showCalendar by remember { mutableStateOf(false) }
+    val update by vm.updatePrompt.collectAsStateWithLifecycle()
+    val uri = LocalUriHandler.current
 
     SkyColumn(sky, 330.dp) {
         Hero(s, model, sky, onNewAmal = onNewAmal, onCalendar = { showCalendar = true }, onOpenQalb = onOpenQalb)
         DateStrip(s.startDate, today, date, cache) { dateText = it.toString() }
+
+        update?.let { u ->
+            UpdatePromptCard(
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                onDownload = { uri.openUri(u.downloadUrl); vm.updateDownloading() },
+                onLater = vm::updateLater,
+            )
+        }
 
         if (!model.isToday) {
             Banner(
@@ -191,6 +206,27 @@ fun TodayScreen(
     }
     if (showCalendar) {
         JumpToDateDialog(s.startDate, today, date, onPick = { dateText = it.toString() }, onDismiss = { showCalendar = false })
+    }
+}
+
+/** Shown on Today when GitHub has a newer version, so people don't have to find it on Profile. */
+@Composable
+private fun UpdatePromptCard(modifier: Modifier, onDownload: () -> Unit, onLater: () -> Unit) {
+    Column(modifier.fillMaxWidth().glass().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconTile(Glyph.Download, tint = AmalColors.onAccentSoft, background = AmalColors.accentSoft)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("A new version is ready", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Download it, then open the file to install over this one. Your amals stay.",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = AmalColors.ink2,
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SecondaryButton("Later", Modifier.weight(1f), onClick = onLater)
+            PrimaryButton("Download", Modifier.weight(1f), glyph = Glyph.Download, onClick = onDownload)
+        }
     }
 }
 

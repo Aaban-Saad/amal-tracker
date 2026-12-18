@@ -10,8 +10,11 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** A newer APK on GitHub Releases. */
-data class Update(val downloadUrl: String, val pageUrl: String)
+/**
+ * A newer APK on GitHub Releases. [version] names it: the release tag, or for
+ * a debug build the commit debug-latest was built from.
+ */
+data class Update(val version: String, val downloadUrl: String, val pageUrl: String)
 
 /**
  * The APK is sideloaded, so the app asks GitHub itself. A release build
@@ -34,12 +37,12 @@ object UpdateChecker {
             conn.readTimeout = 10_000
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             val release = Json.parseToJsonElement(body).jsonObject
-            val current = if (BuildConfig.DEBUG) release["target_commitish"]!!.jsonPrimitive.content == BuildConfig.GIT_SHA
-            else release["tag_name"]!!.jsonPrimitive.content == "v${BuildConfig.VERSION_NAME}"
+            val version = release[if (BuildConfig.DEBUG) "target_commitish" else "tag_name"]!!.jsonPrimitive.content
+            val current = version == if (BuildConfig.DEBUG) BuildConfig.GIT_SHA else "v${BuildConfig.VERSION_NAME}"
             val apk = release["assets"]!!.jsonArray.map { it.jsonObject }
                 .first { it["name"]!!.jsonPrimitive.content.endsWith(".apk") }
             if (current) null
-            else Update(apk["browser_download_url"]!!.jsonPrimitive.content, release["html_url"]!!.jsonPrimitive.content)
+            else Update(version, apk["browser_download_url"]!!.jsonPrimitive.content, release["html_url"]!!.jsonPrimitive.content)
         }.getOrNull()
     }
 }
