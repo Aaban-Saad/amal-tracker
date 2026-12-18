@@ -2,6 +2,7 @@ package app.amaltracker.ui.stats
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -87,11 +89,11 @@ private class StatsData(
 )
 
 // Getters, not vals: the palette changes with the chosen theme.
-private val Excused get() = AmalColors.rest
+internal val Excused get() = AmalColors.rest
 private val MEMBER_COLORS get() = listOf(AmalColors.accent, AmalColors.warm, AmalColors.rest, Color(0xFFFF8FB8), AmalColors.accent2, Color(0xFFF27A6B))
 private val DAY = DateTimeFormatter.ofPattern("d MMM")
 
-private fun tierColor(t: SalahTier): Color = when (t) {
+internal fun tierColor(t: SalahTier): Color = when (t) {
     SalahTier.BEST -> AmalColors.accent
     SalahTier.VERY_GOOD -> AmalColors.accent2
     SalahTier.GOOD -> AmalColors.rest
@@ -100,7 +102,7 @@ private fun tierColor(t: SalahTier): Color = when (t) {
     SalahTier.MISSED -> AmalColors.line
 }
 
-private fun tierLabel(t: SalahTier, scale: SalahProfile) = when (scale) {
+internal fun tierLabel(t: SalahTier, scale: SalahProfile) = when (scale) {
     SalahProfile.MOSQUE -> when (t) { SalahTier.BEST -> "Takbir-e-ula"; SalahTier.VERY_GOOD -> "Jamaat"; SalahTier.GOOD -> "Masbuq"; SalahTier.ALONE_ON_TIME -> "Alone"; SalahTier.QADA -> "Qada"; SalahTier.MISSED -> "Missed" }
     SalahProfile.HOME -> when (t) { SalahTier.BEST -> "Early"; SalahTier.VERY_GOOD -> "On time"; SalahTier.GOOD -> "Late"; SalahTier.QADA -> "Qada"; SalahTier.MISSED -> "Missed"; else -> t.name }
 }
@@ -229,7 +231,7 @@ private fun GroupComparison(vm: MainViewModel) {
 // ---------------------------------------------------------------- pieces
 
 @Composable
-private fun Card(title: String, subtitle: String, content: @Composable () -> Unit) {
+internal fun Card(title: String, subtitle: String, content: @Composable () -> Unit) {
     GlassCard {
         Text(title, style = MaterialTheme.typography.titleMedium)
         if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
@@ -238,7 +240,7 @@ private fun Card(title: String, subtitle: String, content: @Composable () -> Uni
 }
 
 @Composable
-private fun Kpi(glyph: Glyph, label: String, value: String, sub: String, modifier: Modifier) {
+internal fun Kpi(glyph: Glyph, label: String, value: String, sub: String, modifier: Modifier) {
     Column(modifier.glass(RoundedCornerShape(AmalRadii.Row)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             GlyphIcon(glyph, size = 14.dp, color = AmalColors.accent, stroke = 2.2f)
@@ -250,10 +252,10 @@ private fun Kpi(glyph: Glyph, label: String, value: String, sub: String, modifie
 }
 
 @Composable
-private fun Empty(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
+internal fun Empty(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
 
 @Composable
-private fun Legend(items: List<Pair<String, Color>>) {
+internal fun Legend(items: List<Pair<String, Color>>) {
     FlowRow(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items.forEach { (label, c) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -266,7 +268,7 @@ private fun Legend(items: List<Pair<String, Color>>) {
 
 /** Daily score with its 7-day average; excused days get a moon-blue dot at their credited score. */
 @Composable
-private fun TrendChart(cache: Map<LocalDate, DayScoreEntity>, from: LocalDate, to: LocalDate) {
+internal fun TrendChart(cache: Map<LocalDate, DayScoreEntity>, from: LocalDate, to: LocalDate) {
     val days = generateSequence(from) { it.plusDays(1) }.takeWhile { it <= to }.toList()
     val values = days.map { cache[it]?.score }
     val avg = Stats.movingAverage(values)
@@ -323,11 +325,24 @@ private fun linePath(avg: List<Double?>, x: (Int) -> Float, y: (Double) -> Float
 
 /** One column per week, one row per weekday, from [firstWeek]. */
 @Composable
-private fun Heatmap(cache: Map<LocalDate, DayScoreEntity>, firstWeek: LocalDate, weeks: Int, today: LocalDate, start: LocalDate) {
+internal fun Heatmap(
+    cache: Map<LocalDate, DayScoreEntity>, firstWeek: LocalDate, weeks: Int, today: LocalDate, start: LocalDate,
+    selected: LocalDate? = null, onDay: ((LocalDate) -> Unit)? = null,
+) {
     val full = cache.filterKeys { it >= firstWeek }.values.count { (it.score ?: 0.0) >= 0.999 }
     val p = AmalColors
-    Canvas(Modifier.fillMaxWidth().height(if (weeks > 20) 70.dp else 130.dp).semantics { contentDescription = "Consistency over $weeks weeks: $full full days" }) {
-        val gap = if (weeks > 20) 2f else 5f
+    val gapFor = { w: Int -> if (w > 20) 2f else 5f }
+    val tap = if (onDay == null) Modifier else Modifier.pointerInput(firstWeek, weeks) {
+        detectTapGestures { o ->
+            val gap = gapFor(weeks)
+            val w = (o.x / ((size.width + gap) / weeks)).toInt().coerceIn(0, weeks - 1)
+            val d = (o.y / ((size.height + gap) / 7)).toInt().coerceIn(0, 6)
+            val day = firstWeek.plusDays(w * 7L + d)
+            if (day in start..today) onDay(day)
+        }
+    }
+    Canvas(Modifier.fillMaxWidth().height(if (weeks > 20) 70.dp else 130.dp).then(tap).semantics { contentDescription = "Consistency over $weeks weeks: $full full days" }) {
+        val gap = gapFor(weeks)
         val cw = (size.width - gap * (weeks - 1)) / weeks
         val ch = (size.height - gap * 6) / 7
         for (w in 0 until weeks) for (d in 0 until 7) {
@@ -340,6 +355,7 @@ private fun Heatmap(cache: Map<LocalDate, DayScoreEntity>, firstWeek: LocalDate,
                 else -> p.accent.copy(alpha = 0.15f + 0.85f * row.score.toFloat())
             }
             drawRoundRect(c, Offset(w * (cw + gap), d * (ch + gap)), Size(cw, ch), CornerRadius(minOf(cw, ch) * 0.3f))
+            if (day == selected) drawRoundRect(p.ink, Offset(w * (cw + gap), d * (ch + gap)), Size(cw, ch), CornerRadius(minOf(cw, ch) * 0.3f), style = Stroke(3f))
         }
     }
 }

@@ -72,4 +72,16 @@ class BadgesTest {
     fun movingAverageSkipsEmptyDays() {
         assertEquals(listOf(1.0, 0.5, 0.0, null), Stats.movingAverage(listOf(1.0, 0.0, null, null), 2))
     }
+
+    @Test
+    fun perAmalCountsDueDoneAndExcused() {
+        val week = today.minusDays(6)..today
+        val logs = (1L..4L).map { LogEntry(fajr.id, today.minusDays(it).toString(), tier = SalahTier.BEST) }
+        val excuse = Excuse("e", today.minusDays(6), today.minusDays(6), ExcuseReason.OTHER, ExcuseScope(categories = setOf(fajr.category)))
+        val calc = ScoreCalculator(amals, logs, listOf(excuse), engine, SalahProfile.HOME)
+        val f = Stats.perAmal(calc, week, today)[fajr.id]!!
+        assertEquals(7, f.due)
+        assertEquals(4, f.done)
+        assertEquals(1, f.excused)
+    }
 }

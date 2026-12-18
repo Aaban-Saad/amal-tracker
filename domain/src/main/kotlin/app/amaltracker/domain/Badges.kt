@@ -45,6 +45,9 @@ object Badges {
         .toMap()
 }
 
+/** How one amal went over a range: occurrences due, fully done, excused, and the average completion of the counted ones. */
+data class AmalSummary(val due: Int, val done: Int, val excused: Int, val average: Double?)
+
 data class Khatm(val pagesInto: Int, val completed: Int, val pacePerDay: Double, val daysLeft: Int?)
 
 /** Pure numbers behind the Stats tab, so they can be checked without a phone. */
@@ -91,4 +94,16 @@ object Stats {
             .groupBy { cat[it.amalId] ?: Category.OTHER }
             .mapValues { (_, items) -> items.sumOf { it.weight * it.fraction } / items.sumOf { it.weight } }
     }
+
+    /** Per amal over [range], from the same items as the period score (quota periods included). */
+    fun perAmal(calc: ScoreCalculator, range: ClosedRange<LocalDate>, today: LocalDate): Map<String, AmalSummary> =
+        calc.period(range, today).items.groupBy { it.amalId }.mapValues { (_, items) ->
+            val counted = items.filter { it.counted }
+            AmalSummary(
+                due = items.size,
+                done = items.count { it.fraction >= 1.0 && !it.excused },
+                excused = items.count { it.excused },
+                average = counted.takeIf { it.isNotEmpty() }?.map { it.fraction }?.average(),
+            )
+        }
 }

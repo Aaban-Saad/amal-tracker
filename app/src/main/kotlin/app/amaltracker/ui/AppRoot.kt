@@ -58,6 +58,7 @@ import app.amaltracker.ui.common.Glyph
 import app.amaltracker.ui.common.GlyphIcon
 import app.amaltracker.ui.excuses.ExcusesScreen
 import app.amaltracker.ui.groups.GroupDetailScreen
+import app.amaltracker.ui.groups.MemberScreen
 import app.amaltracker.ui.groups.GroupsTab
 import app.amaltracker.ui.nafs.NafsScreen
 import app.amaltracker.ui.stats.StatsScreen
@@ -116,7 +117,13 @@ private fun Main(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainVie
                     s, vm, gid, onBack = { nav.popBackStack() },
                     onNewAmal = { nav.navigate("editor?group=$gid") },
                     onEditAmal = { nav.navigate("editor?id=$it&group=$gid") },
+                    onMember = { nav.navigate("group/$gid/member/$it") },
                 )
+            }
+        }
+        composable("group/{gid}/member/{uid}") { entry ->
+            BackdropBox {
+                MemberScreen(s, vm, entry.arguments?.getString("gid").orEmpty(), entry.arguments?.getString("uid").orEmpty(), onBack = { nav.popBackStack() })
             }
         }
         composable(

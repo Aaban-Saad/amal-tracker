@@ -107,6 +107,7 @@ fun GroupDetailScreen(
     onBack: () -> Unit,
     onNewAmal: () -> Unit,
     onEditAmal: (String) -> Unit,
+    onMember: (String) -> Unit,
 ) {
     val groups by vm.groups.groups.collectAsStateWithLifecycle()
     val g = groups.firstOrNull { it.id == gid }
@@ -134,10 +135,10 @@ fun GroupDetailScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             when (section) {
-                Section.BOARD -> Board(vm, g)
+                Section.BOARD -> Board(vm, g, onMember)
                 Section.FEED -> Feed(vm, g)
                 Section.AMALS -> Amals(s, vm, g, onNewAmal, onEditAmal)
-                Section.MEMBERS -> Members(vm, g, onLeft = onBack)
+                Section.MEMBERS -> Members(vm, g, onMember, onLeft = onBack)
             }
         }
     }
@@ -147,7 +148,7 @@ fun GroupDetailScreen(
 // ---------------------------------------------------------------- board
 
 @Composable
-private fun Board(vm: MainViewModel, g: GroupView) {
+private fun Board(vm: MainViewModel, g: GroupView, onMember: (String) -> Unit) {
     var period by rememberSaveable { mutableStateOf(BoardPeriod.WEEK) }
     val version by vm.groups.dataVersion.collectAsStateWithLifecycle(null)
     val rows by produceState<List<BoardRow>?>(null, g.id, period, version) { value = vm.groups.board(g.id, period) }
@@ -167,16 +168,16 @@ private fun Board(vm: MainViewModel, g: GroupView) {
         return
     }
     if (g.set.isEmpty()) InfoCard(Glyph.Tree, "No amals yet", "The group scores only its own amal set. Add some under Amals.")
-    list.forEachIndexed { i, r -> BoardRowView(i + 1, r) }
+    list.forEachIndexed { i, r -> BoardRowView(i + 1, r) { onMember(r.member.userId) } }
 }
 
 @Composable
-private fun BoardRowView(rank: Int, r: BoardRow) {
+private fun BoardRowView(rank: Int, r: BoardRow, onClick: () -> Unit) {
     val m = r.member
     val res = r.result
     val shape = RoundedCornerShape(AmalRadii.Row)
     Row(
-        Modifier.fillMaxWidth().then(if (m.isMe) Modifier.glassSelected(shape) else Modifier.glass(shape)).padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().then(if (m.isMe) Modifier.glassSelected(shape) else Modifier.glass(shape)).press(scale = 0.985f, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -384,9 +385,8 @@ private fun EntrySheet(
 // ---------------------------------------------------------------- members
 
 @Composable
-private fun Members(vm: MainViewModel, g: GroupView, onLeft: () -> Unit) {
+private fun Members(vm: MainViewModel, g: GroupView, onMember: (String) -> Unit, onLeft: () -> Unit) {
     val context = LocalContext.current
-    var selected by remember { mutableStateOf<MemberView?>(null) }
     var leaving by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     val code = g.group.inviteCode
@@ -411,9 +411,8 @@ private fun Members(vm: MainViewModel, g: GroupView, onLeft: () -> Unit) {
     GlassCard(padding = 0.dp) {
         g.members.forEachIndexed { i, m ->
             if (i > 0) Divider()
-            val manageable = !m.isMe && (g.isOwner || (g.isAdmin && m.role == "member"))
             Row(
-                Modifier.fillMaxWidth().press(enabled = manageable, scale = 0.985f) { selected = m }.padding(horizontal = 14.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().press(scale = 0.985f) { onMember(m.userId) }.padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -423,19 +422,18 @@ private fun Members(vm: MainViewModel, g: GroupView, onLeft: () -> Unit) {
                     if (m.scoreOnly) Text("Shares only their score", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
                 }
                 if (m.role != "member") Tag(m.role.replaceFirstChar { it.uppercase() }, Tone.Warm)
-                if (manageable) GlyphIcon(Glyph.Chevron, size = 16.dp, color = AmalColors.ink3)
+                GlyphIcon(Glyph.Chevron, size = 16.dp, color = AmalColors.ink3)
             }
         }
     }
     Spacer(Modifier.height(8.dp))
     if (g.isOwner) {
         SecondaryButton("Delete group", color = AmalColors.error) { deleting = true }
-        Text("To leave, hand the group to someone else first: tap a member.", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
+        Text("To leave, hand the group to someone else first: open a member and tap Manage member.", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
     } else {
         SecondaryButton("Leave group", color = AmalColors.error) { leaving = true }
     }
 
-    selected?.let { m -> MemberSheet(vm, g, m) { selected = null } }
     if (leaving) {
         Confirm(
             "Leave ${g.group.name}?",
@@ -464,7 +462,7 @@ private fun share(context: Context, name: String, link: String, code: String) {
 }
 
 @Composable
-private fun MemberSheet(vm: MainViewModel, g: GroupView, m: MemberView, onDismiss: () -> Unit) {
+internal fun MemberSheet(vm: MainViewModel, g: GroupView, m: MemberView, onDismiss: () -> Unit) {
     var transferring by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     AmalSheet(onDismiss) {

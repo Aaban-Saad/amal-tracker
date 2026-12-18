@@ -2,6 +2,7 @@ package app.amaltracker.data.repo
 
 import app.amaltracker.data.local.AmalDao
 import app.amaltracker.data.local.CoProfileEntity
+import app.amaltracker.data.local.DayScoreEntity
 import app.amaltracker.data.local.GroupAmalEntity
 import app.amaltracker.data.local.GroupDao
 import app.amaltracker.data.local.GroupEntity
@@ -19,6 +20,9 @@ import app.amaltracker.domain.GroupAmal
 import app.amaltracker.domain.GroupBoard
 import app.amaltracker.domain.Ids
 import app.amaltracker.domain.Member
+import app.amaltracker.domain.NafsState
+import app.amaltracker.domain.Recalculator
+import app.amaltracker.domain.ScoreCalculator
 import app.amaltracker.domain.RecurrenceEngine
 import app.amaltracker.domain.SalahProfile
 import app.amaltracker.domain.SalahTier
@@ -90,6 +94,23 @@ data class GroupView(
 
 enum class BoardPeriod(val label: String) { WEEK("Week"), MONTH("Month"), ALL("All time") }
 
+/**
+ * One member as the group sees them: scored only on the group's own set, from
+ * the logs the server lets co-members read, with excuses as dates only.
+ */
+class MemberStats(
+    val member: MemberView,
+    /** First day the group scores them on. */
+    val from: LocalDate,
+    val today: LocalDate,
+    val days: Map<LocalDate, DayScoreEntity>,
+    val calc: ScoreCalculator,
+    val amals: List<app.amaltracker.domain.TrackedAmal>,
+    val scale: SalahProfile,
+    val streak: Int,
+    val bestStreak: Int,
+)
+
 data class BoardRow(val member: MemberView, val result: BoardResult)
 
 data class FeedItem(val amalName: String, val result: String, val late: Boolean)
@@ -160,6 +181,23 @@ class GroupRepository @Inject constructor(
         val g = groups.value.firstOrNull { it.id == gid } ?: return@withContext emptyList()
         val amals = groupSet(gid, s)
         scoredMembers(g, s, amals).map { (m, member) -> m to GroupBoard.weekly(amals, member, g.weekStart, g.tiers, weeks, s.today()) }
+    }
+
+    suspend fun memberStats(gid: String, uid: String): MemberStats? = withContext(Dispatchers.Default) {
+        val s = repo.load() ?: return@withContext null
+        val g = groups.value.firstOrNull { it.id == gid } ?: return@withContext null
+        val amals = groupSet(gid, s)
+        val (m, member) = scoredMembers(g, s, amals).firstOrNull { it.first.userId == uid } ?: return@withContext null
+        val today = s.today()
+        val calc = ScoreCalculator(amals, member.logs, member.excuses, RecurrenceEngine(member.hijriOffset, g.weekStart), member.scale, g.tiers)
+        val days = if (member.from <= today) Recalculator.run(calc, member.from, today, NafsState()) else emptyList()
+        MemberStats(
+            member = m, from = member.from, today = today,
+            days = days.associate { it.date to DayScoreEntity(it.date.toString(), it.score, it.excused, it.state.health, it.state.xp, it.state.overallStreak, it.state.goodRun) },
+            calc = calc, amals = amals, scale = member.scale,
+            streak = GroupBoard.result(amals, member, g.weekStart, g.tiers, today..today, today).streak,
+            bestStreak = days.maxOfOrNull { it.state.overallStreak } ?: 0,
+        )
     }
 
     /** Members with the logs and excuses the group scores them on. */
