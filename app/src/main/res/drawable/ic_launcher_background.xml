@@ -1,10 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient
-        android:type="radial"
-        android:gradientRadius="80dp"
-        android:centerX="0.5"
-        android:centerY="0.4"
-        android:startColor="#FF173A3A"
-        android:endColor="#FF0A1020" />
-</shape>
+<!-- Qalb tree icon, background: the Isha night sky with a few faint stars. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0 h108 v108 h-108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="54" android:centerY="40" android:gradientRadius="76">
+                <item android:offset="0" android:color="#FF2E2C78" />
+                <item android:offset="0.55" android:color="#FF151A4C" />
+                <item android:offset="1" android:color="#FF070A26" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M29.1,26 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.7" />
+    <path android:pathData="M79.3,22 a0.7,0.7 0 1,0 1.4,0 a0.7,0.7 0 1,0 -1.4,0 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.55" />
+    <path android:pathData="M83.4,46 a0.6,0.6 0 1,0 1.2,0 a0.6,0.6 0 1,0 -1.2,0 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.45" />
+    <path android:pathData="M23.4,52 a0.6,0.6 0 1,0 1.2,0 a0.6,0.6 0 1,0 -1.2,0 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.4" />
+    <path android:pathData="M69.5,14 a0.5,0.5 0 1,0 1.0,0 a0.5,0.5 0 1,0 -1.0,0 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.4" />
+</vector>
