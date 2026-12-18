@@ -11,14 +11,16 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** A newer APK on GitHub Releases. */
-data class Update(val sha: String, val downloadUrl: String, val pageUrl: String)
+data class Update(val downloadUrl: String, val pageUrl: String)
 
 /**
- * The APK is sideloaded, so the app asks GitHub itself. CI stamps each build
- * with its commit; the latest release names the commit it was built from.
+ * The APK is sideloaded, so the app asks GitHub itself. A release build
+ * compares its version with the latest release's tag. A debug build compares
+ * the commit CI stamped on it with the one the debug-latest release was built from.
  */
 object UpdateChecker {
-    private const val RELEASE = "https://api.github.com/repos/Aaban-Saad/amal-tracker/releases/tags/debug-latest"
+    private const val REPO = "https://api.github.com/repos/Aaban-Saad/amal-tracker/releases"
+    private val RELEASE = if (BuildConfig.DEBUG) "$REPO/tags/debug-latest" else "$REPO/latest"
 
     /** False for local builds, which have no commit stamp to compare. */
     val enabled: Boolean get() = BuildConfig.GIT_SHA.isNotBlank()
@@ -32,11 +34,12 @@ object UpdateChecker {
             conn.readTimeout = 10_000
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             val release = Json.parseToJsonElement(body).jsonObject
-            val sha = release["target_commitish"]!!.jsonPrimitive.content
+            val current = if (BuildConfig.DEBUG) release["target_commitish"]!!.jsonPrimitive.content == BuildConfig.GIT_SHA
+            else release["tag_name"]!!.jsonPrimitive.content == "v${BuildConfig.VERSION_NAME}"
             val apk = release["assets"]!!.jsonArray.map { it.jsonObject }
                 .first { it["name"]!!.jsonPrimitive.content.endsWith(".apk") }
-            if (sha == BuildConfig.GIT_SHA) null
-            else Update(sha, apk["browser_download_url"]!!.jsonPrimitive.content, release["html_url"]!!.jsonPrimitive.content)
+            if (current) null
+            else Update(apk["browser_download_url"]!!.jsonPrimitive.content, release["html_url"]!!.jsonPrimitive.content)
         }.getOrNull()
     }
 }

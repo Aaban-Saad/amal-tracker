@@ -306,6 +306,8 @@ class AmalRepository @Inject constructor(
         val required: Boolean,
         val recurrence: Recurrence,
         val replacement: Boolean,
+        /** Encoded [app.amaltracker.domain.Reminder], or null for none. */
+        val reminder: String? = null,
     )
 
     /** Create a personal amal. It is due from today. */
@@ -322,7 +324,7 @@ class AmalRepository @Inject constructor(
                 )
             )
             dao.upsertVersion(versionRow(id, AmalVersion(today, d.target, d.weight, d.required, d.recurrence), t))
-            dao.upsertUserAmal(UserAmalEntity(s.profile.id, id, "active", replacement = d.replacement, sortOrder = 1000, updatedAt = t))
+            dao.upsertUserAmal(UserAmalEntity(s.profile.id, id, "active", replacement = d.replacement, reminder = d.reminder, sortOrder = 1000, updatedAt = t))
             dao.upsertHistory(UserAmalHistoryEntity(s.profile.id, id, today.toString(), active = true, updatedAt = t))
         }
         recalc(today)
@@ -350,7 +352,7 @@ class AmalRepository @Inject constructor(
             if (rulesChanged) {
                 dao.upsertVersion(versionRow(id, AmalVersion(maxOf(today, latest.effectiveFrom), d.target, d.weight, d.required, d.recurrence), t))
             }
-            a.user?.let { dao.upsertUserAmal(it.copy(replacement = d.replacement, updatedAt = t)) }
+            a.user?.let { dao.upsertUserAmal(it.copy(replacement = d.replacement, reminder = d.reminder, updatedAt = t)) }
         }
         recalc(if (rulesChanged) today else s.startDate)
     }
@@ -382,6 +384,13 @@ class AmalRepository @Inject constructor(
         setState(id, a.state, override, keepOverride = false)
     }
 
+    /** Reminder text is cosmetic: it changes no score, so no recalc. */
+    suspend fun setReminder(id: String, reminder: String?) {
+        val s = load() ?: return
+        val u = s.amal(id)?.user ?: return
+        dao.upsertUserAmal(u.copy(reminder = reminder, updatedAt = now()))
+    }
+
     suspend fun logCount(id: String): Int {
         val p = dao.profile() ?: return 0
         return dao.logCount(p.id, id)
@@ -409,7 +418,7 @@ class AmalRepository @Inject constructor(
                 name = a.name, icon = a.icon, category = a.category,
                 trackingType = if (a.trackingType == TrackingType.TIERED) TrackingType.CHECK else a.trackingType,
                 unit = a.template.unit, target = v.target, weight = v.weight, required = a.required,
-                recurrence = v.recurrence, replacement = false,
+                recurrence = v.recurrence, replacement = false, reminder = a.user?.reminder,
             )
         )
         if (a.isBuiltIn) hide(id)

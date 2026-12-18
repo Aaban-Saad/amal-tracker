@@ -42,6 +42,7 @@ import app.amaltracker.domain.CalendarKind
 import app.amaltracker.domain.Category
 import app.amaltracker.domain.HijriDate
 import app.amaltracker.domain.Recurrence
+import app.amaltracker.domain.Reminder
 import app.amaltracker.domain.Rule
 import app.amaltracker.domain.Season
 import app.amaltracker.domain.TrackingType
@@ -86,6 +87,7 @@ private class EditorState(a: AmalInfo?) {
     var weight by mutableIntStateOf(a?.latest?.weight ?: 3)
     var required by mutableStateOf(a?.required ?: true)
     var replacement by mutableStateOf(a?.replacement ?: false)
+    var reminder by mutableStateOf(Reminder.parse(a?.user?.reminder))
 
     private val rec = a?.latest?.recurrence ?: Recurrence.DAILY
     var repeat by mutableStateOf(
@@ -127,6 +129,7 @@ private class EditorState(a: AmalInfo?) {
         unit = unit.trim().ifBlank { null }?.takeIf { type == TrackingType.COUNT },
         target = if (type == TrackingType.CHECK || isQuota) 1 else target.coerceAtLeast(1),
         weight = weight, required = required && !replacement, recurrence = recurrence(), replacement = replacement,
+        reminder = reminder?.encode(),
     )
 }
 
@@ -245,6 +248,11 @@ fun AmalEditorScreen(
                 if (groupId == null) ToggleRow("Replacement amal", "Shows only on excused days, as an optional amal", st.replacement) { st.replacement = it }
             }
 
+            if (groupId == null) {
+                Label("Reminder")
+                ReminderPicker(st.reminder, s.prayers != null, null) { st.reminder = it }
+            }
+
             if (isEdit) {
                 Text(
                     "Name, icon and category change across your history. Goal, repeat, weight and required apply from today on, so past days keep their score.",
@@ -314,21 +322,21 @@ private fun CalendarToggle(st: EditorState) {
 }
 
 @Composable
-private fun Stepper(label: String, value: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
+internal fun Stepper(label: String, value: Int, min: Int, max: Int, step: Int = 1, onChange: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().glass().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Box(Modifier.size(36.dp).glass(CircleShape).clickable { onChange((value - 1).coerceAtLeast(min)) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(36.dp).glass(CircleShape).clickable { onChange((value - step).coerceAtLeast(min)) }, contentAlignment = Alignment.Center) {
             GlyphIcon(Glyph.Minus, size = 16.dp)
         }
         Text("$value", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp))
-        Box(Modifier.size(36.dp).glass(CircleShape).clickable { onChange((value + 1).coerceAtMost(max)) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(36.dp).glass(CircleShape).clickable { onChange((value + step).coerceAtMost(max)) }, contentAlignment = Alignment.Center) {
             GlyphIcon(Glyph.Plus, size = 16.dp)
         }
     }
 }
 
 @Composable
-private fun Label(text: String) =
+internal fun Label(text: String) =
     Text(text, style = MaterialTheme.typography.labelMedium, color = AmalColors.TextMuted, modifier = Modifier.padding(top = 8.dp))
 
 @Composable

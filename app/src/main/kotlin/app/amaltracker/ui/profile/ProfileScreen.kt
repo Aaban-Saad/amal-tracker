@@ -44,7 +44,20 @@ import app.amaltracker.ui.MainViewModel
 import app.amaltracker.ui.account.rememberGoogleSignIn
 import app.amaltracker.data.sync.SyncStatus
 import app.amaltracker.update.UpdateChecker
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.amaltracker.notify.canExactAlarm
+import app.amaltracker.notify.canNotify
+import app.amaltracker.notify.exactAlarmSettings
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.amaltracker.ui.amals.fieldColors
@@ -128,6 +141,9 @@ fun ProfileScreen(s: Snapshot, xp: Long, vm: MainViewModel, onMyAmals: () -> Uni
             )
         }
 
+        SectionTitle("Reminders")
+        Reminders(s)
+
         SectionTitle("Privacy")
         GlassCard(padding = 0.dp) {
             ToggleRow("Show only my score to groups", "Your groups see your score and tree, not which amals you did.", p.privacy == "score_only") { on ->
@@ -195,6 +211,40 @@ fun ProfileScreen(s: Snapshot, xp: Long, vm: MainViewModel, onMyAmals: () -> Uni
                 }) { Text("Save") }
             },
             dismissButton = { TextButton(onClick = { renaming = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+/** Permission state for reminders, and how to keep battery savers from holding them back. */
+@Composable
+private fun Reminders(s: Snapshot) {
+    val context = LocalContext.current
+    var resumed by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) { resumed++; onPauseOrDispose {} }
+    val notify = remember(resumed) { canNotify(context) }
+    val exact = remember(resumed) { canExactAlarm(context) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { resumed++ }
+    val appSettings = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+    val count = s.amals.count { it.state == AmalState.ACTIVE && it.user?.reminder != null }
+    GlassCard(padding = 0.dp) {
+        SettingRow(
+            "Notifications", if (notify) "On · $count ${if (count == 1) "amal has" else "amals have"} a reminder. Set them in My amals." else "Off. Tap to allow, or reminders stay silent.",
+            leading = { Bubble("🔔") },
+            onClick = {
+                if (!notify && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else context.startActivity(appSettings)
+            },
+        )
+        Divider()
+        SettingRow(
+            "Exact alarms", if (exact) "Allowed. Reminders come on the minute." else "Not allowed. Reminders may come some minutes late. Tap to allow.",
+            leading = { Bubble("⏰") }, onClick = { context.startActivity(exactAlarmSettings(context)) },
+        )
+        Divider()
+        SettingRow(
+            "Battery saver",
+            "Some phones (Realme, Xiaomi, Oppo, Samsung) pause apps to save battery. In App info, open Battery and choose Unrestricted or allow background activity.",
+            leading = { Bubble("🔋") }, onClick = { context.startActivity(appSettings) },
         )
     }
 }

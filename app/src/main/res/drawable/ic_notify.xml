@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification icon: the tree's canopy and trunk in one colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2a7,6 0,1 0,0.01 0z M11,13h2v6h-2z M5,19.5Q12,17 19,19.5Q16,22 12,22Q8,22 5,19.5z" />
+</vector>

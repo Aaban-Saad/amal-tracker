@@ -3,6 +3,7 @@ name: Android
 on:
   push:
     branches: [main]
+    tags: ['v*']   # a version tag builds a signed release APK and publishes it
   pull_request:
   workflow_dispatch:
 
@@ -15,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write   # only used to update the latest debug release on main
+      contents: write   # only used to publish releases: debug-latest on main, vX.Y.Z on tags
     steps:
       - uses: actions/checkout@v4
 
@@ -67,6 +68,24 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Latest debug build" \
             --notes "Debug APK built from main at ${GITHUB_SHA::7}. Replaced on every push to main. Download amal-tracker-debug.apk below and open it on your phone to install."
+
+      - name: Build and publish release APK
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ vars.SUPABASE_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -n "$SIGNING_KEYSTORE" || { echo "Signing key missing; a release must be signed"; exit 1; }
+          ./gradlew :app:assembleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "amal-tracker-$GITHUB_REF_NAME.apk"
+          gh release create "$GITHUB_REF_NAME" "amal-tracker-$GITHUB_REF_NAME.apk" \
+            --title "Amal Tracker $GITHUB_REF_NAME" \
+            --notes "Download amal-tracker-$GITHUB_REF_NAME.apk below and open it on your phone to install. It installs over earlier versions and keeps your data."
 
       - uses: actions/upload-artifact@v4
         if: failure()

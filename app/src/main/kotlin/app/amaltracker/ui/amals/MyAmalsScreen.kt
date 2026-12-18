@@ -30,6 +30,7 @@ import app.amaltracker.data.repo.Snapshot
 import app.amaltracker.domain.CalendarKind
 import app.amaltracker.domain.HijriDate
 import app.amaltracker.domain.Recurrence
+import app.amaltracker.domain.Reminder
 import app.amaltracker.domain.Rule
 import app.amaltracker.domain.TrackingType
 import app.amaltracker.ui.MainViewModel
@@ -91,7 +92,7 @@ fun MyAmalsScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit, onNew: () 
         }
     }
 
-    selected?.let { id -> s.amal(id)?.let { AmalActions(it, vm, onEdit = { onEdit(id) }, onDismiss = { selected = null }) } }
+    selected?.let { id -> s.amal(id)?.let { AmalActions(it, s, vm, onEdit = { onEdit(id) }, onDismiss = { selected = null }) } }
 }
 
 @Composable
@@ -132,7 +133,7 @@ private fun summary(a: AmalInfo): String {
 }
 
 @Composable
-private fun AmalActions(a: AmalInfo, vm: MainViewModel, onEdit: () -> Unit, onDismiss: () -> Unit) {
+private fun AmalActions(a: AmalInfo, s: Snapshot, vm: MainViewModel, onEdit: () -> Unit, onDismiss: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
     var logCount by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(confirmDelete) { if (confirmDelete) logCount = vm.repo.logCount(a.id) }
@@ -151,6 +152,13 @@ private fun AmalActions(a: AmalInfo, vm: MainViewModel, onEdit: () -> Unit, onDi
                 ToggleRow("Required", "Optional amals count only when done. Applies from today.", a.required) { req ->
                     vm.act { setRequired(a.id, req) }
                 }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        if (a.state == AmalState.ACTIVE) {
+            Label("Reminder")
+            ReminderPicker(Reminder.parse(a.user?.reminder), s.prayers != null, a.prayer) { r ->
+                vm.act { setReminder(a.id, r?.encode()) }
             }
             Spacer(Modifier.height(10.dp))
         }

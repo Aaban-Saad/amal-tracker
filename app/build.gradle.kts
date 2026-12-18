@@ -30,8 +30,11 @@ android {
         applicationId = "app.amaltracker"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.0.1"
+        // CI's run number only goes up, so each build installs over the last one.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        // A release is built from its tag (v1.2.0 -> 1.2.0).
+        versionName = System.getenv("GITHUB_REF_NAME")
+            ?.takeIf { System.getenv("GITHUB_REF_TYPE") == "tag" }?.removePrefix("v") ?: "1.0.0-dev"
 
         buildConfigField("String", "SUPABASE_URL", "\"${config("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${config("SUPABASE_KEY")}\"")
@@ -62,6 +65,7 @@ android {
             if (keystorePath.isNotBlank()) signingConfig = signingConfigs.getByName("shared")
         }
         release {
+            if (keystorePath.isNotBlank()) signingConfig = signingConfigs.getByName("shared")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
