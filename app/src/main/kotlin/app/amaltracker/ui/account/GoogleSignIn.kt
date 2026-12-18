@@ -18,6 +18,7 @@ fun rememberGoogleSignIn(vm: MainViewModel, onSignedIn: () -> Unit): () -> Unit 
         return { vm.toast("Google sign-in isn't set up in this build yet (no Google web client ID).") }
     }
     val state = vm.supabase.get().composeAuth.rememberSignInWithGoogle(onResult = { r ->
+        android.util.Log.i("AmalSignIn", "result: $r", (r as? NativeSignInResult.Error)?.exception)
         when (r) {
             is NativeSignInResult.Success -> onSignedIn()
             NativeSignInResult.ClosedByUser -> {}

@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
@@ -243,7 +244,7 @@ class Syncer @Inject constructor(
         if (!force && sync.outbox().isNotEmpty()) return false
         SyncWorker.cancel(context)
         runCatching { client.get().auth.signOut() }
-        lock.withLock { db.clearAllTables() }
+        lock.withLock { withContext(Dispatchers.IO) { db.clearAllTables() } }
         _status.update { SyncStatus() }
         return true
     }
