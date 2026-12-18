@@ -35,9 +35,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
@@ -79,6 +82,7 @@ import app.amaltracker.ui.common.SecondaryButton
 import app.amaltracker.ui.common.SectionTitle
 import app.amaltracker.ui.common.Segmented
 import app.amaltracker.ui.common.Tag
+import app.amaltracker.ui.common.TickOrb
 import app.amaltracker.ui.common.ToggleRow
 import app.amaltracker.ui.nafs.NafsIsland
 import app.amaltracker.ui.theme.AmalColors
@@ -298,36 +302,75 @@ private fun Amals(s: Snapshot, vm: MainViewModel, g: GroupView, onNewAmal: () ->
 
 @Composable
 private fun AddSheet(s: Snapshot, vm: MainViewModel, g: GroupView, onNew: () -> Unit, onDismiss: () -> Unit) {
-    val inSet = g.set.map { it.templateId }.toSet()
-    val choices = s.amals.filter { it.id !in inSet && (it.isBuiltIn || it.mine) && !it.replacement && (it.isBuiltIn || it.state == AmalState.ACTIVE) }
+    val inSet = remember(g.set) { g.set.map { it.templateId }.toSet() }
+    val choices = s.amals.filter { (it.isBuiltIn || it.mine) && !it.replacement && (it.isBuiltIn || it.state == AmalState.ACTIVE) }
         .sortedWith(compareBy({ !it.isBuiltIn }, { it.category.ordinal }, { it.user?.sortOrder ?: 0 }))
-    AmalSheet(onDismiss) {
+    val picked = remember { mutableStateListOf<String>() }
+    val count = picked.size
+    AmalSheet(
+        onDismiss,
+        footer = {
+            PrimaryButton(
+                when (count) {
+                    0 -> "Pick amals to add"
+                    1 -> "Add 1 amal"
+                    else -> "Add $count amals"
+                },
+                enabled = count > 0,
+                glyph = Glyph.Plus,
+            ) {
+                val ids = choices.map { it.id }.filter { it in picked }
+                val message = if (ids.size == 1) "${choices.first { it.id == ids[0] }.name} added. It's on everyone's Today."
+                else "${ids.size} amals added. They're on everyone's Today."
+                vm.group(message) { addToSet(g.id, ids) }
+                onDismiss()
+            }
+        },
+    ) {
         Text("Add to ${g.group.name}", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Tick as many as you like, then add them together.",
+            style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 4.dp),
+        )
         Spacer(Modifier.height(12.dp))
         SecondaryButton("Make a new amal for the group", glyph = Glyph.Plus, onClick = onNew)
         SectionTitle("Built in and your own")
         GlassCard(padding = 0.dp) {
             choices.forEachIndexed { i, a ->
                 if (i > 0) Divider()
-                AmalLine(a, if (a.isBuiltIn) "Built in" else "Yours") {
-                    vm.group("${a.name} added. It's on everyone's Today.") { addToSet(g.id, a.id) }
-                    onDismiss()
-                }
+                val added = a.id in inSet
+                AmalLine(
+                    a,
+                    when {
+                        added -> "In the group"
+                        a.isBuiltIn -> "Built in"
+                        else -> "Yours"
+                    },
+                    on = added || a.id in picked,
+                    enabled = !added,
+                ) { if (a.id in picked) picked.remove(a.id) else picked.add(a.id) }
             }
         }
     }
 }
 
 @Composable
-private fun AmalLine(a: AmalInfo, note: String, onClick: () -> Unit) {
+private fun AmalLine(a: AmalInfo, note: String, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().press(scale = 0.985f, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.55f)
+            .press(enabled = enabled, label = a.name, role = Role.Checkbox, scale = 0.985f, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         AmalTile(a, size = 38.dp)
-        Text(a.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Text(note, style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
+        Column(Modifier.weight(1f)) {
+            Text(a.name, style = MaterialTheme.typography.bodyLarge)
+            Text(note, style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
+        }
+        TickOrb(on, size = 24.dp)
     }
 }
 

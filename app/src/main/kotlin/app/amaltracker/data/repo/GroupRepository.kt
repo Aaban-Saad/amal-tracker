@@ -348,10 +348,12 @@ class GroupRepository @Inject constructor(
 
     private fun setRow(e: GroupAmalEntity) = SupabaseModule.json.encodeToJsonElement(GroupAmalEntity.serializer(), e).jsonObject
 
-    /** Add a built-in or one of the user's own amals. */
-    suspend fun addToSet(gid: String, templateId: String) {
+    /** Add built-ins or the user's own amals, all in one request. */
+    suspend fun addToSet(gid: String, templateIds: Collection<String>) {
+        if (templateIds.isEmpty()) return
         val t = now()
-        upsert("group_amals", setRow(GroupAmalEntity(gid, templateId, addedAt = t, updatedAt = t)))
+        val rows = templateIds.distinct().map { setRow(GroupAmalEntity(gid, it, addedAt = t, updatedAt = t)) }
+        client.get().from("group_amals").upsert(rows)
         refresh()
     }
 

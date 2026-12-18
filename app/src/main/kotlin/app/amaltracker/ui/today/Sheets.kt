@@ -80,7 +80,7 @@ import java.time.LocalTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AmalSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+fun AmalSheet(onDismiss: () -> Unit, footer: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     ModalBottomSheet(
@@ -104,7 +104,7 @@ fun AmalSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
             }
         },
     ) {
-        Column(
+        if (footer == null) Column(
             Modifier
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(AmalColors.surface, AmalColors.bg2)))
@@ -113,6 +113,24 @@ fun AmalSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp),
         ) { content() }
+        // With a footer, the content scrolls and the footer stays pinned under it.
+        else Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(AmalColors.surface, AmalColors.bg2)))) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 12.dp),
+            ) { content() }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .navigationBarsPadding()
+                    .padding(top = 4.dp, bottom = 16.dp),
+            ) { footer() }
+        }
     }
 }
 
