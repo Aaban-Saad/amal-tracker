@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Amal Tracker</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; color: #eef2f7; line-height: 1.6;
+         background: radial-gradient(circle at 50% 0%, #2b2350, #0b0d1a 70%) fixed; min-height: 100vh; }
+  main { max-width: 680px; margin: 0 auto; padding: 48px 24px 40px; }
+  h1 { font-weight: 650; font-size: 30px; margin: 0 0 4px; }
+  h2 { font-weight: 600; font-size: 19px; margin: 32px 0 6px; color: #eef2f7; }
+  p, li { color: #c4cddb; }
+  .muted { color: #8f9bb0; font-size: 14px; }
+  a { color: #9df0c8; }
+  strong { color: #eef2f7; }
+  footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.12); font-size: 14px; color: #8f9bb0; }
+  footer a { color: #b9c3d3; }
+</style>
+</head>
+<body>
+<main>
+  <p class="muted"><a href="../">Amal Tracker</a></p>
+  <h1>Privacy policy</h1>
+  <p class="muted">Last updated 18 December 2026</p>
+
+  <p>Amal Tracker ("the app") is a free Android app for logging daily amals (good deeds) and sharing progress in small groups.
+     It is made by Aaban Saad as an independent, non-commercial project. This policy explains what the app collects, why, who can see it,
+     and how to remove it. The app has no ads, no analytics and no third-party tracking, and your data is never sold.</p>
+
+  <h2>Using the app without signing in</h2>
+  <p>You can use the app without an account. Everything you enter then stays in a database on your phone and is not sent anywhere.
+     Uninstalling the app, or clearing its storage, deletes it.</p>
+
+  <h2>What we collect when you sign in with Google</h2>
+  <p>Signing in is needed to back up and sync your data and to join groups. When you sign in, Google shares with the app your
+     <strong>email address</strong>, your <strong>name</strong> and a Google account identifier. We use them only to create your account,
+     to show you which account you are signed in with, and to suggest a display name (which you can change). We do not access your
+     contacts, Gmail, Drive or any other Google data.</p>
+  <p>Once you are signed in, the app stores the following on our server so it can be synced and shared with your groups:</p>
+  <ul>
+    <li><strong>Profile settings:</strong> display name, mosque or home salah profile, time zone, Hijri date adjustment, prayer-time calculation method, the date you started, and your group privacy choice.</li>
+    <li><strong>Location for prayer times:</strong> the city you choose, or, only if you tap "Use my location" and allow it, your approximate (coarse) location. It is used to calculate prayer times and is never shown to other users.</li>
+    <li><strong>Amal logs:</strong> which amals you did and when, salah details such as jama'ah, masbuq, qada or the time you prayed, and notes like "logged later".</li>
+    <li><strong>Your amals:</strong> custom amals you create and the changes you make to them.</li>
+    <li><strong>Groups:</strong> groups you create or join, your role, invite codes, and the amals each group tracks.</li>
+    <li><strong>Excused days:</strong> the date ranges you mark as excused and the reason you choose for them.</li>
+  </ul>
+
+  <h2>Who can see your data</h2>
+  <ul>
+    <li><strong>You</strong> can see all of it.</li>
+    <li><strong>Members of a group you belong to</strong> can see your display name, your mosque or home profile, your time zone, and your logs for the amals that group tracks, so their apps can build the leaderboard and feed. If you turn on "Show only my score to groups", the app shows them your score and tree but not which amals you did. They cannot see your email or location.</li>
+    <li><strong>Excused days:</strong> group members only see that a day is "Excused". The reason you pick is private to you and is never shared with anyone.</li>
+    <li><strong>When you leave a group</strong>, its members stop receiving your new logs.</li>
+    <li><strong>The developer</strong> has administrator access to the database to keep the service running and to act on your requests, and does not look at personal data otherwise.</li>
+  </ul>
+
+  <h2>Where it is stored and how it is protected</h2>
+  <p>Synced data is stored with <a href="https://supabase.com/privacy">Supabase</a>, our database provider, on servers in Singapore
+     (AWS ap-southeast-1). It travels over encrypted HTTPS connections, and database access rules let each user read only their own data
+     and what their groups share with them. Sign-in is handled by Google and Supabase; the app never sees your Google password.</p>
+  <p>Once a week the database is backed up. Backups are encrypted with AES-256 before they leave the server, are stored as private
+     GitHub Actions artifacts, and are deleted automatically after 90 days.</p>
+  <p>Your data is not stored anywhere else and is not shared with any other company.</p>
+
+  <h2>Other connections the app makes</h2>
+  <ul>
+    <li><strong>Update check:</strong> the app asks GitHub whether a newer version is available. This sends no personal data, but GitHub, like any website, sees your IP address.</li>
+    <li><strong>Invite links:</strong> the group invite page on this site is a static page with no cookies or tracking. It is hosted by GitHub Pages, which may keep standard server logs.</li>
+  </ul>
+
+  <h2>How long we keep it</h2>
+  <p>We keep your data for as long as you have an account. Items you delete in the app are removed from the server 30 days later
+     (the delay lets the deletion reach your other devices). Deleted data can remain in encrypted backups for up to 90 days.</p>
+
+  <h2>Deleting your account</h2>
+  <p>You can ask us to delete your account at any time by opening an issue on
+     <a href="https://github.com/Aaban-Saad/amal-tracker/issues">GitHub</a> (please do not post your email there; we will reply to arrange it privately).
+     Deleting your account permanently removes your profile, logs, custom amals, excused days and group memberships from the server.
+     Groups you own are deleted with your account unless you hand them to another member first. You can also revoke the app's access to your
+     Google account at any time from <a href="https://myaccount.google.com/permissions">your Google account settings</a>.</p>
+
+  <h2>Children</h2>
+  <p>The app is not directed at children under 13, and we do not knowingly collect their data. If you believe a child has created an
+     account, contact us and we will delete it.</p>
+
+  <h2>Changes to this policy</h2>
+  <p>If this policy changes, the new version will be posted on this page with a new date. Significant changes will also be mentioned in the app's release notes.</p>
+
+  <h2>Contact</h2>
+  <p>For questions about privacy or your data, open an issue on <a href="https://github.com/Aaban-Saad/amal-tracker/issues">GitHub</a>.</p>
+
+  <footer>
+    <a href="../">Amal Tracker home</a> · <a href="https://github.com/Aaban-Saad/amal-tracker">Source code</a>
+  </footer>
+</main>
+</body>
+</html>
