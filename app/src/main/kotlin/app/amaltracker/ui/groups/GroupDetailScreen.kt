@@ -67,7 +67,7 @@ import app.amaltracker.ui.MainViewModel
 import app.amaltracker.ui.amals.fieldColors
 import app.amaltracker.ui.common.AmalTile
 import app.amaltracker.ui.common.Avatar
-import app.amaltracker.ui.common.StepCircle
+import app.amaltracker.ui.common.Stepper
 import app.amaltracker.ui.common.Tone
 import app.amaltracker.ui.common.Chip
 import app.amaltracker.ui.common.Divider
@@ -392,7 +392,7 @@ private fun EntrySheet(
         Text(a?.name ?: "Amal", style = MaterialTheme.typography.titleLarge)
         Text("For this group only. Changes apply to every week, past ones too.", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
         Spacer(Modifier.height(12.dp))
-        Stepper("Weight", weight, 1, 20) { weight = it }
+        Stepper("Weight", weight, 1, 20, flat = true) { weight = it }
         Spacer(Modifier.height(8.dp))
         GlassCard(padding = 0.dp) {
             ToggleRow("Required", if (required) "Counts every time it is due" else "Optional: counts only when done", required) { required = it }
@@ -566,7 +566,7 @@ private fun SettingsSheet(vm: MainViewModel, g: GroupView, onDismiss: () -> Unit
             SalahTier.forProfile(scale).filter { it != SalahTier.MISSED && it != SalahTier.BEST }.forEach { t ->
                 val key = "${scale.name.lowercase()}.${t.name}"
                 val base = t.percent(scale) ?: 0
-                Stepper(t.label(scale), t.percent(scale, tiers) ?: base, 0, 100, step = 5) { v ->
+                Stepper(t.label(scale), t.percent(scale, tiers) ?: base, 0, 100, step = 5, flat = true) { v ->
                     if (v == base) tiers.remove(key) else tiers[key] = v
                 }
                 Spacer(Modifier.height(6.dp))
@@ -585,20 +585,6 @@ private fun SettingsSheet(vm: MainViewModel, g: GroupView, onDismiss: () -> Unit
 private fun SalahTier.label(scale: SalahProfile) = (if (scale == SalahProfile.MOSQUE) mosqueLabel else homeLabel) ?: name
 
 // ---------------------------------------------------------------- shared bits
-
-@Composable
-private fun Stepper(label: String, value: Int, min: Int, max: Int, step: Int = 1, onChange: (Int) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(AmalRadii.Option)).background(AmalColors.surface2.copy(alpha = 0.5f))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        StepCircle(Glyph.Minus, "Less $label", enabled = value > min) { onChange((value - step).coerceAtLeast(min)) }
-        Text("$value", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(56.dp), textAlign = TextAlign.Center)
-        StepCircle(Glyph.Plus, "More $label", enabled = value < max) { onChange((value + step).coerceAtMost(max)) }
-    }
-}
 
 @Composable
 private fun Confirm(title: String, body: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {

@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import app.amaltracker.data.repo.Snapshot
+import app.amaltracker.domain.NumberEntry
 import app.amaltracker.domain.Prayer
 import app.amaltracker.domain.SalahProfile
 import app.amaltracker.domain.SalahTier
@@ -50,6 +51,8 @@ import app.amaltracker.domain.percent
 import app.amaltracker.ui.MainViewModel
 import app.amaltracker.ui.common.AmalTile
 import app.amaltracker.ui.common.MeterBar
+import app.amaltracker.ui.common.NumberEntryDialog
+import app.amaltracker.ui.common.repeatPress
 import app.amaltracker.ui.common.OrbWell
 import app.amaltracker.ui.common.Chip
 import app.amaltracker.ui.common.Glyph
@@ -72,6 +75,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -345,6 +349,8 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
 fun CountSheet(row: AmalRow, date: LocalDate, vm: MainViewModel, onDismiss: () -> Unit) {
     val a = row.amal
     var value by remember { mutableIntStateOf(row.log?.value ?: 0) }
+    var typing by remember { mutableStateOf(false) }
+    val max = NumberEntry.MAX_COUNT
     val target = if (row.isQuota) row.quotaTimes else a.latest.target
     val unit = when {
         row.isQuota -> "times"
@@ -354,6 +360,7 @@ fun CountSheet(row: AmalRow, date: LocalDate, vm: MainViewModel, onDismiss: () -
     val steps = when {
         row.isQuota -> listOf(1)
         a.trackingType == TrackingType.DURATION -> listOf(5, 15, 30)
+        target >= 300 -> listOf(1, 33, 100)
         target >= 50 -> listOf(1, 10, 33)
         else -> listOf(1, 5, 10)
     }
@@ -370,23 +377,37 @@ fun CountSheet(row: AmalRow, date: LocalDate, vm: MainViewModel, onDismiss: () -
         }
         Spacer(Modifier.height(24.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            StepButton(Glyph.Minus, "Less", primary = false) { value = (value - steps.first()).coerceAtLeast(0) }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("$value", style = MaterialTheme.typography.displayLarge)
+            StepButton(Glyph.Minus, "Less", primary = false, enabled = value > 0) { n -> value = (value - steps.first() * n).coerceAtLeast(0) }
+            Column(
+                Modifier.weight(1f).press(label = "Type the count", role = Role.Button) { typing = true },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("$value", style = MaterialTheme.typography.displayLarge, maxLines = 1)
                 Text(
                     if (value >= target) "Goal of $target reached" else "of $target $unit, ${target - value} to go",
                     style = MaterialTheme.typography.bodyMedium, color = AmalColors.ink2,
                 )
             }
-            StepButton(Glyph.Plus, "More", primary = true) { value += steps.first() }
+            StepButton(Glyph.Plus, "More", primary = true, enabled = value < max) { n -> value = (value + steps.first() * n).coerceAtMost(max) }
         }
         Spacer(Modifier.height(16.dp))
         MeterBar(value.toFloat() / target.coerceAtLeast(1))
         Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-            steps.drop(if (steps.size > 1) 1 else 0).forEach { st -> Chip("+$st", false) { value += st } }
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            steps.drop(if (steps.size > 1) 1 else 0).forEach { st -> Chip("+$st", false) { value = (value + st).coerceAtMost(max) } }
             Chip("Goal", value == target) { value = target }
+            Chip("Type", false) { typing = true }
         }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Tap the number to type it, or hold + or - to go faster.",
+            style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.height(24.dp))
         PrimaryButton("Save") {
             val id = a.id
@@ -403,14 +424,16 @@ fun CountSheet(row: AmalRow, date: LocalDate, vm: MainViewModel, onDismiss: () -
             }
         }
     }
+    if (typing) NumberEntryDialog(a.name, value, 0, max, unit, onDismiss = { typing = false }) { value = it }
 }
 
 @Composable
-private fun StepButton(glyph: Glyph, label: String, primary: Boolean, onClick: () -> Unit) {
+private fun StepButton(glyph: Glyph, label: String, primary: Boolean, enabled: Boolean = true, onStep: (steps: Int) -> Unit) {
     Box(
         Modifier
             .size(58.dp)
-            .press(label = label, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.4f)
+            .repeatPress(enabled, label = label, bigRange = true, onStep = onStep)
             .then(if (primary) Modifier.boxShadow(AmalColors.glow, 14.dp, 29.dp) else Modifier)
             .clip(CircleShape)
             .then(if (primary) Modifier.background(accentBrush()) else Modifier.background(AmalColors.surface2)),

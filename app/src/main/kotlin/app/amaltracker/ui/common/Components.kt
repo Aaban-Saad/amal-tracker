@@ -582,10 +582,18 @@ fun Avatar(name: String, size: Dp = 40.dp, highlight: Boolean = false) {
 
 /** A small round − or + button on the raised surface. */
 @Composable
-fun StepCircle(glyph: Glyph, contentDescription: String, size: Dp = 38.dp, enabled: Boolean = true, onClick: () -> Unit) {
+fun StepCircle(
+    glyph: Glyph,
+    contentDescription: String,
+    size: Dp = 38.dp,
+    enabled: Boolean = true,
+    bigRange: Boolean = false,
+    onStep: (steps: Int) -> Unit,
+) {
+    // Hold to keep stepping; see repeatPress.
     Box(
         Modifier.size(size).clip(CircleShape).background(AmalColors.surface2).alpha(if (enabled) 1f else 0.4f)
-            .press(enabled, label = contentDescription, role = Role.Button, onClick = onClick),
+            .repeatPress(enabled, label = contentDescription, bigRange = bigRange, onStep = onStep),
         contentAlignment = Alignment.Center,
     ) { GlyphIcon(glyph, size = size * 0.45f, stroke = 2.2f) }
 }

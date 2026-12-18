@@ -55,7 +55,7 @@ import app.amaltracker.ui.common.Glyph
 import app.amaltracker.ui.common.GlyphIcon
 import app.amaltracker.ui.common.InfoCard
 import app.amaltracker.ui.common.CategoryTile
-import app.amaltracker.ui.common.StepCircle
+import app.amaltracker.ui.common.Stepper
 import app.amaltracker.ui.common.PrimaryButton
 import app.amaltracker.ui.common.ScreenHeader
 import app.amaltracker.ui.common.SecondaryButton
@@ -326,19 +326,6 @@ private fun CalendarToggle(st: EditorState) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip("Hijri", st.calendar == CalendarKind.HIJRI) { st.calendar = CalendarKind.HIJRI }
         Chip("Gregorian", st.calendar == CalendarKind.GREGORIAN) { st.calendar = CalendarKind.GREGORIAN }
-    }
-}
-
-@Composable
-internal fun Stepper(label: String, value: Int, min: Int, max: Int, step: Int = 1, onChange: (Int) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().glass(RoundedCornerShape(AmalRadii.Option)).padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        StepCircle(Glyph.Minus, "Less $label", enabled = value > min) { onChange((value - step).coerceAtLeast(min)) }
-        Text("$value", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(56.dp), textAlign = TextAlign.Center)
-        StepCircle(Glyph.Plus, "More $label", enabled = value < max) { onChange((value + step).coerceAtMost(max)) }
     }
 }
 
