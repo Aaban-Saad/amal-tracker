@@ -364,9 +364,12 @@ class AmalRepository @Inject constructor(
         val today = s.today()
         val user = a.user ?: UserAmalEntity(s.profile.id, id, "active", updatedAt = t)
         val override = if (keepOverride) user.requiredOverride else requiredOverride
+        // Hiding, archiving or restoring makes it the person's own choice from now on,
+        // even if a group added it. Making it optional or required doesn't: the group
+        // still takes it off again when it leaves the group's set.
+        val via = if (state == a.state) user.viaGroup else null
         db.withTransaction {
-            // The person's own choice from now on, even if a group added it.
-            dao.upsertUserAmal(user.copy(state = state.name.lowercase(), requiredOverride = override, viaGroup = null, updatedAt = t))
+            dao.upsertUserAmal(user.copy(state = state.name.lowercase(), requiredOverride = override, viaGroup = via, updatedAt = t))
             dao.upsertHistory(UserAmalHistoryEntity(s.profile.id, id, today.toString(), state == AmalState.ACTIVE, override, t))
             if (a.mine) {
                 dao.upsertTemplate(a.template.copy(archivedAt = if (state == AmalState.ARCHIVED) t else null, updatedAt = t))
@@ -380,6 +383,7 @@ class AmalRepository @Inject constructor(
     suspend fun restore(id: String) = setState(id, AmalState.ACTIVE)
     suspend fun setRequired(id: String, required: Boolean) {
         val a = load()?.amal(id) ?: return
+        if (!required && id in requiredByGroups()) return // a group requires it
         val override = if (required == a.latest.required) null else required
         setState(id, a.state, override, keepOverride = false)
     }
@@ -425,16 +429,37 @@ class AmalRepository @Inject constructor(
         return newId
     }
 
+    /** Amals a group the user is in requires, with the group's name. The member can't make these optional. */
+    suspend fun requiredByGroups(): Map<String, String> {
+        val uid = dao.profile()?.id ?: return emptyMap()
+        val gids = groupDao.myGroupIds(uid)
+        if (gids.isEmpty()) return emptyMap()
+        val names = groupDao.groups(gids).associate { it.id to it.name }
+        val own = latestRequired()
+        return GroupLocks.requiredByGroups(groupDao.currentSets(gids), names::get, own::get)
+    }
+
+    /** Each amal's own required flag, from its newest rules. */
+    private suspend fun latestRequired(): Map<String, Boolean> =
+        dao.observeVersions().first().groupBy { it.templateId }.mapValues { (_, v) -> v.maxBy { it.effectiveFrom }.required }
+
     /**
-     * Puts every amal of the user's groups on their list, and takes off the
-     * ones a group added once the user left it or the group dropped them.
+     * Puts every amal of the user's groups on their list, keeps the ones a
+     * group requires required, and takes off the ones a group added once the
+     * user left it or the group archived them. Amals the user can only have
+     * through a group (a group's own, a co-member's) always come off then.
      * Runs after each sync. Logs always stay.
      */
     suspend fun reconcileGroups() {
         val s = load() ?: return
         val uid = s.profile.id
-        val set = groupDao.currentSets(groupDao.myGroupIds(uid)).associate { it.templateId to it.groupId }
-        val known = s.amals.map { it.id }.toSet() + dao.observeVersions().first().map { it.templateId }
+        val gids = groupDao.myGroupIds(uid)
+        val sets = groupDao.currentSets(gids)
+        val set = sets.associate { it.templateId to it.groupId }
+        val own = latestRequired()
+        val names = groupDao.groups(gids).associate { it.id to it.name }
+        val locked = GroupLocks.requiredByGroups(sets, names::get, own::get)
+        val known = s.amals.map { it.id }.toSet() + own.keys
         val users = dao.observeUserAmals(uid).first().associateBy { it.templateId }
         val today = s.today().toString()
         val t = now()
@@ -443,16 +468,22 @@ class AmalRepository @Inject constructor(
             for ((tid, gid) in set) {
                 if (tid !in known) continue // its template hasn't arrived yet
                 val u = users[tid]
-                if (u?.state == "active") continue
+                val override = GroupLocks.lockedOverride(u?.requiredOverride, own[tid] ?: true, tid in locked)
+                if (u?.state == "active" && override == u.requiredOverride) continue
+                val via = if (u?.state == "active") u.viaGroup else gid
                 dao.upsertUserAmal(
-                    (u ?: UserAmalEntity(uid, tid, "active", sortOrder = 500, updatedAt = t)).copy(state = "active", viaGroup = gid, updatedAt = t)
+                    (u ?: UserAmalEntity(uid, tid, "active", sortOrder = 500, updatedAt = t))
+                        .copy(state = "active", requiredOverride = override, viaGroup = via, updatedAt = t)
                 )
-                dao.upsertHistory(UserAmalHistoryEntity(uid, tid, today, active = true, requiredOverride = u?.requiredOverride, updatedAt = t))
+                dao.upsertHistory(UserAmalHistoryEntity(uid, tid, today, active = true, requiredOverride = override, updatedAt = t))
                 changed = true
             }
             for (u in users.values) {
-                if (u.viaGroup == null || u.state != "active" || u.templateId in set) continue
-                val builtIn = s.amal(u.templateId)?.isBuiltIn == true
+                if (u.state != "active" || u.templateId in set) continue
+                val a = s.amal(u.templateId)
+                val onlyThroughGroups = a != null && !a.isBuiltIn && !a.mine
+                if (!GroupLocks.leavesList(u.viaGroup, onlyThroughGroups)) continue
+                val builtIn = a?.isBuiltIn == true
                 dao.upsertUserAmal(u.copy(state = if (builtIn) "hidden" else "archived", viaGroup = null, updatedAt = t))
                 dao.upsertHistory(UserAmalHistoryEntity(uid, u.templateId, today, active = false, requiredOverride = u.requiredOverride, updatedAt = t))
                 changed = true

@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,7 +81,8 @@ fun MyAmalsScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit, onNew: () 
     val active = s.amals.filter { it.state == AmalState.ACTIVE && !it.replacement }
     val replacements = s.amals.filter { it.state == AmalState.ACTIVE && it.replacement }
     val hidden = s.amals.filter { it.state == AmalState.HIDDEN }
-    val archived = s.amals.filter { it.state == AmalState.ARCHIVED }
+    // Only the person's own: a group's amal that left the list is the group's to manage, and its logs stay in history.
+    val archived = s.amals.filter { it.state == AmalState.ARCHIVED && it.mine }
 
     Column {
         ScreenHeader("My amals", onBack = onBack) { RoundIconButton(Glyph.Plus, "New amal", size = 44.dp, onClick = onNew) }
@@ -143,6 +145,10 @@ private fun AmalActions(a: AmalInfo, s: Snapshot, vm: MainViewModel, onEdit: () 
     var confirmDelete by remember { mutableStateOf(false) }
     var logCount by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(confirmDelete) { if (confirmDelete) logCount = vm.repo.logCount(a.id) }
+    // The group that requires this amal, if any: members can't make it optional.
+    val groups by vm.groups.groups.collectAsState()
+    var requiredBy by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(a.id, groups) { requiredBy = vm.repo.requiredByGroups()[a.id] }
 
     AmalSheet(onDismiss) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -155,8 +161,13 @@ private fun AmalActions(a: AmalInfo, s: Snapshot, vm: MainViewModel, onEdit: () 
         Spacer(Modifier.height(16.dp))
         if (a.state == AmalState.ACTIVE && !a.replacement) {
             GlassCard(padding = 0.dp) {
-                ToggleRow("Required", "Optional amals count only when done. Applies from today.", a.required) { req ->
-                    vm.act { setRequired(a.id, req) }
+                val by = requiredBy
+                if (by != null) {
+                    ToggleRow("Required", "$by requires it, so it can't be made optional.", checked = true, enabled = false) {}
+                } else {
+                    ToggleRow("Required", "Optional amals count only when done. Applies from today.", a.required) { req ->
+                        vm.act { setRequired(a.id, req) }
+                    }
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -171,7 +182,7 @@ private fun AmalActions(a: AmalInfo, s: Snapshot, vm: MainViewModel, onEdit: () 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (a.viaGroup != null || (!a.isBuiltIn && !a.mine)) {
                 Text(
-                    "A group you're in has this amal, so it stays on your list. Leave the group to remove it.",
+                    "A group you're in has this amal, so it stays on your list. It leaves when a group admin archives it, or when you leave the group.",
                     style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                 )
             } else if (a.isBuiltIn) {
