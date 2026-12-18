@@ -313,3 +313,11 @@ fun InfoCard(glyph: Glyph, title: String, body: String) {
         }
     }
 }
+
+/** A thin rounded progress bar on glass, as the prototype's meters. */
+@Composable
+fun MeterBar(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 8.dp) {
+    Box(modifier.fillMaxWidth().height(height).clip(PillShape).background(AmalColors.GlassFillStrong)) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(height).clip(PillShape).background(color))
+    }
+}

@@ -1,6 +1,6 @@
 # Amal Tracker
 
-A free Android app to log daily ibadah, build habits and compete kindly in small groups. Your nafs is a glowing tree on a floating island that thrives with consistency.
+A free Android app to log daily ibadah, build habits and compete kindly in small groups. Your qalb is a glowing tree on a floating island that thrives with consistency.
 
 - Kotlin, Jetpack Compose, Material 3, Hilt
 - Offline first on Room, synced to Supabase (free plan) with supabase-kt
@@ -11,7 +11,7 @@ A free Android app to log daily ibadah, build habits and compete kindly in small
 
 | Module | What it holds |
 | --- | --- |
-| `domain/` | Pure Kotlin rules: categories, salah tiers, nafs moods, and later recurrence and scoring. No Android imports, so it tests on any JVM. |
+| `domain/` | Pure Kotlin rules: categories, salah tiers, qalb tree moods, and later recurrence and scoring. No Android imports, so it tests on any JVM. |
 | `app/` | The Android app: Compose UI and theme, Room, Supabase client, Hilt wiring. |
 | `supabase/` | Supabase CLI config and SQL migrations. |
 

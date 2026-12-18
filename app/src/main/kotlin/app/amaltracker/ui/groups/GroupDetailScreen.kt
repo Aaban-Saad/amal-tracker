@@ -50,6 +50,8 @@ import app.amaltracker.data.repo.GroupRepository
 import app.amaltracker.data.repo.GroupView
 import app.amaltracker.data.repo.MemberView
 import app.amaltracker.data.repo.Snapshot
+import app.amaltracker.domain.GrowthStage
+import app.amaltracker.domain.Levels
 import app.amaltracker.domain.NafsMood
 import app.amaltracker.domain.SalahProfile
 import app.amaltracker.domain.SalahTier
@@ -167,7 +169,11 @@ private fun BoardRowView(rank: Int, r: BoardRow) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text("$rank", style = MaterialTheme.typography.titleMedium, color = if (rank == 1) AmalColors.GoldText else AmalColors.TextMuted, modifier = Modifier.width(18.dp))
-        NafsIsland(NafsMood.fromHealth(res.health.roundToInt()), Modifier.width(46.dp))
+        val stage = GrowthStage.forLevel(Levels.levelFor(res.xp))
+        NafsIsland(
+            NafsMood.fromHealth(res.health.roundToInt()), Modifier.width(46.dp),
+            stage = stage, resting = res.excusedToday, lantern = stage.hasLantern, animate = false,
+        )
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(m.name + if (m.isMe) " (you)" else "", style = MaterialTheme.typography.bodyLarge, maxLines = 1)

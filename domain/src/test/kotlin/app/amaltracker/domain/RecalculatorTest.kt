@@ -78,10 +78,13 @@ class RecalculatorTest {
         assertEquals(2, Levels.levelFor(100))
         assertEquals(3, Levels.levelFor(300))
         assertEquals(GrowthStage.SEEDLING, GrowthStage.forLevel(1))
-        assertEquals(GrowthStage.FRUITING, GrowthStage.forLevel(25))
-        // About a year of 80% days reaches Fruiting.
-        assertEquals(GrowthStage.FRUITING, GrowthStage.forLevel(Levels.levelFor(365L * 80)))
-        assertTrue(GrowthStage.forLevel(Levels.levelFor(200L * 80)) < GrowthStage.FRUITING)
+        assertEquals(GrowthStage.FRUITING, GrowthStage.forLevel(24))
+        // A year of steady days (about 76%) reaches Fruiting; eleven months of 80% days does not.
+        assertEquals(GrowthStage.FRUITING, GrowthStage.forLevel(Levels.levelFor(365L * 76)))
+        assertTrue(GrowthStage.forLevel(Levels.levelFor(330L * 80)) < GrowthStage.FRUITING)
+        // Each stage needs more days than the one before.
+        val gaps = GrowthStage.entries.zipWithNext { a, b -> b.minXp - a.minXp }
+        assertEquals(gaps.sorted(), gaps)
     }
 
     @Test
@@ -96,6 +99,12 @@ class RecalculatorTest {
         val gap = done(today.minusDays(1), today.minusDays(3))
         assertEquals(1, Streaks.current(calc(gap), azkar, today))
         assertEquals(3, Streaks.current(calc(gap + done(today.minusDays(2))), azkar, today))
+    }
+
+    @Test
+    fun bestStreakSurvivesABreak() {
+        val logs = done(*(1L..5L).map { today.minusDays(it + 10) }.toTypedArray(), today.minusDays(1), today.minusDays(2))
+        assertEquals(StreakSummary(current = 2, best = 5), Streaks.summary(calc(logs), azkar, today))
     }
 
     @Test

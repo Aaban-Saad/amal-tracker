@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.amaltracker.data.local.DayScoreEntity
 import app.amaltracker.data.repo.Snapshot
+import app.amaltracker.domain.GrowthStage
 import app.amaltracker.domain.NafsMood
 import app.amaltracker.domain.TrackingType
 import app.amaltracker.ui.MainViewModel
@@ -246,7 +247,10 @@ private fun DateStrip(start: LocalDate, today: LocalDate, selected: LocalDate, c
 private fun ScoreBlock(m: TodayModel) {
     val mood = NafsMood.fromHealth(m.health.roundToInt())
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        NafsIsland(mood = mood, modifier = Modifier.width(190.dp))
+        NafsIsland(
+            mood = mood, modifier = Modifier.width(190.dp),
+            stage = GrowthStage.forLevel(m.level), resting = m.excusedDay, lantern = GrowthStage.forLevel(m.level).hasLantern,
+        )
         Row(verticalAlignment = Alignment.Top) {
             Text(pct(m.score), style = MaterialTheme.typography.displayMedium)
             if (m.score != null) Text("%", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 6.dp))

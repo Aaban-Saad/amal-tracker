@@ -18,8 +18,8 @@ data class NafsPalette(
     val earth: List<Color>,
 )
 
-private val WarmEarth = listOf(Color(0xFF9A6B4E), Color(0xFF6B4430), Color(0xFF5A3A2C))
-private val FrozenEarth = listOf(Color(0xFF7C86A6), Color(0xFF4A5374), Color(0xFF4A5374))
+private val WarmEarth = listOf(Color(0xFF9A6B4E), Color(0xFF5A3A2C), Color(0xFF2E1C18))
+private val FrozenEarth = listOf(Color(0xFF7C86A6), Color(0xFF4A5374), Color(0xFF2C3350))
 
 fun nafsPalette(mood: NafsMood): NafsPalette = when (mood) {
     NafsMood.FLOURISHING -> NafsPalette(

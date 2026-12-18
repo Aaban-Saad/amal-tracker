@@ -149,18 +149,33 @@ class GroupRepository @Inject constructor(
             BoardPeriod.ALL -> date(g.group.createdAt, s.zone)..today
         }
         val amals = groupSet(gid, s)
+        scoredMembers(g, s, amals).map { (m, member) ->
+            BoardRow(m, GroupBoard.result(amals, member, g.weekStart, g.tiers, range, today))
+        }.sortedWith(compareByDescending<BoardRow> { it.result.score ?: -1.0 }.thenByDescending { it.result.streak })
+    }
+
+    /** Each member's score for each of the last [weeks] weeks, for the Stats tab. */
+    suspend fun weeklyScores(gid: String, weeks: Int): List<Pair<MemberView, List<Pair<LocalDate, Double?>>>> = withContext(Dispatchers.Default) {
+        val s = repo.load() ?: return@withContext emptyList()
+        val g = groups.value.firstOrNull { it.id == gid } ?: return@withContext emptyList()
+        val amals = groupSet(gid, s)
+        scoredMembers(g, s, amals).map { (m, member) -> m to GroupBoard.weekly(amals, member, g.weekStart, g.tiers, weeks, s.today()) }
+    }
+
+    /** Members with the logs and excuses the group scores them on. */
+    private suspend fun scoredMembers(g: GroupView, s: Snapshot, amals: List<app.amaltracker.domain.TrackedAmal>): List<Pair<MemberView, Member>> {
         val ids = g.members.map { it.userId }
         val logs = groupDao.boardLogs(ids, amals.map { it.id }).groupBy { it.userId }
         val profiles = groupDao.observeCoProfiles().first().associateBy { it.id }
         val coExcuses = groupDao.observeCoExcuses().first().groupBy { it.userId }
-        g.members.map { m ->
+        return g.members.map { m ->
             val p = profiles[m.userId]
             val excuses = if (m.isMe) s.excuses else coExcuses[m.userId].orEmpty().map {
                 Excuse(it.rowId.toString(), LocalDate.parse(it.startDate), LocalDate.parse(it.endDate), ExcuseReason.OTHER,
                     runCatching { AmalJson.decodeFromString(ExcuseScope.serializer(), it.scope) }.getOrDefault(ExcuseScope()))
             }
             val start = if (m.isMe) s.startDate else p?.startDate?.let(LocalDate::parse) ?: LocalDate.MIN
-            val member = Member(
+            m to Member(
                 userId = m.userId,
                 scale = runCatching { SalahProfile.valueOf(if (m.isMe) s.profile.salahProfile else p!!.salahProfile) }.getOrDefault(SalahProfile.HOME),
                 hijriOffset = if (m.isMe) s.profile.hijriOffset else p?.hijriOffset ?: 0,
@@ -168,8 +183,7 @@ class GroupRepository @Inject constructor(
                 logs = logs[m.userId].orEmpty().mapNotNull { it.toBoardEntry() },
                 excuses = excuses,
             )
-            BoardRow(m, GroupBoard.result(amals, member, g.weekStart, g.tiers, range, today))
-        }.sortedWith(compareByDescending<BoardRow> { it.result.score ?: -1.0 }.thenByDescending { it.result.streak })
+        }
     }
 
     /** The group's amals as it scores them, with the set's history. */

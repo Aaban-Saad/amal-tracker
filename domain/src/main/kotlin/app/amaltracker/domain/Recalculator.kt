@@ -80,9 +80,17 @@ object Levels {
     }
 }
 
-/** Growth stages of the tree. shortcut: level bands are placeholders, tuned in M4. */
+/**
+ * Growth stages of the tree. Fruiting at level 24 needs 27,600 XP: a year of
+ * days at about 76%, so it takes roughly a year of steady effort.
+ */
 enum class GrowthStage(val minLevel: Int, val label: String) {
-    SEEDLING(1, "Seedling"), SAPLING(5, "Sapling"), YOUNG(10, "Young"), MATURE(15, "Mature"), FRUITING(20, "Fruiting");
+    SEEDLING(1, "Seedling"), SAPLING(4, "Sapling"), YOUNG(9, "Young tree"), MATURE(14, "Mature tree"), FRUITING(24, "Fruiting tree");
+
+    val minXp: Long get() = Levels.xpFor(minLevel)
+    val next: GrowthStage? get() = entries.getOrNull(ordinal + 1)
+    /** Cosmetic reward: the lantern hangs on the tree from Young on. */
+    val hasLantern: Boolean get() = this >= YOUNG
 
     companion object {
         fun forLevel(level: Int) = entries.last { level >= it.minLevel }
@@ -101,15 +109,27 @@ object Streaks {
         else -> fraction >= 1.0
     }
 
+    /** Current periods done in a row up to [today], or null for optional amals. */
+    fun current(calc: ScoreCalculator, amal: TrackedAmal, today: LocalDate, maxDays: Int = 3650): Int? =
+        summary(calc, amal, today, maxDays)?.current
+
     /**
-     * Periods done in a row up to [today]. An unfinished current period does
-     * not break it; excused periods are skipped. Optional amals have no streak.
+     * Current and best runs of periods done in a row up to [today]. An
+     * unfinished current period does not break a run; excused periods are
+     * skipped. Optional amals have no streak (null).
      */
-    fun current(calc: ScoreCalculator, amal: TrackedAmal, today: LocalDate, maxDays: Int = 3650): Int? {
+    fun summary(calc: ScoreCalculator, amal: TrackedAmal, today: LocalDate, maxDays: Int = 3650): StreakSummary? {
         val rToday = amal.rulesOn(today) ?: return null
         if (!rToday.required) return null
         val engine = calc.engine
-        var streak = 0
+        var run = 0
+        var current: Int? = null
+        var best = 0
+        fun breakRun() {
+            if (current == null) current = run
+            best = maxOf(best, run)
+            run = 0
+        }
         var d = today
         val start = amal.trackingStart()
         var steps = 0
@@ -121,12 +141,11 @@ object Streaks {
                 val pr = engine.periodRange(r.recurrence, d)
                 val key = engine.periodKey(r.recurrence, d)
                 val f = calc.fraction(amal, r, calc.log(amal.id, key))
-                val open = today in pr
                 when {
-                    f >= 1.0 -> streak++
-                    open -> {}
+                    f >= 1.0 -> run++
+                    today in pr -> {}
                     calc.excusedInPeriod(amal, pr, today) -> {}
-                    else -> return streak
+                    else -> breakRun()
                 }
                 steps += (java.time.temporal.ChronoUnit.DAYS.between(pr.start, d) + 1).toInt()
                 d = pr.start.minusDays(1)
@@ -137,15 +156,18 @@ object Streaks {
                 val log = calc.log(amal.id, key)
                 val f = calc.fraction(amal, r, log)
                 when {
-                    done(amal, f, log) -> streak++
+                    done(amal, f, log) -> run++
                     d == today -> {}
                     calc.isExcused(amal, d) -> {}
-                    else -> return streak
+                    else -> breakRun()
                 }
             }
             d = d.minusDays(1)
             steps++
         }
-        return streak
+        breakRun()
+        return StreakSummary(current ?: 0, best)
     }
 }
+
+data class StreakSummary(val current: Int, val best: Int)

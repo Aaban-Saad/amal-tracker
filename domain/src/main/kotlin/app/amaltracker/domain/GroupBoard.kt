@@ -35,6 +35,8 @@ data class BoardResult(
     /** Tree health from the group's set, as Today shows it. */
     val health: Double,
     val excusedToday: Boolean,
+    /** XP from the group's set, for the tree's growth stage. */
+    val xp: Long = 0,
 )
 
 /**
@@ -69,6 +71,27 @@ object GroupBoard {
             streak = streak,
             health = health,
             excusedToday = calc.isExcusedDay(today),
+            xp = cur?.state?.xp ?: 0,
         )
+    }
+
+    /** A member's score for each of the last [weeks] weeks, oldest first; null before they joined or with nothing due. */
+    fun weekly(
+        amals: List<TrackedAmal>,
+        m: Member,
+        weekStart: DayOfWeek,
+        tierOverrides: Map<String, Int>,
+        weeks: Int,
+        today: LocalDate,
+    ): List<Pair<LocalDate, Double?>> {
+        val engine = RecurrenceEngine(m.hijriOffset, weekStart)
+        val calc = ScoreCalculator(amals, m.logs, m.excuses, engine, m.scale, tierOverrides)
+        val thisWeek = engine.weekStartOf(today)
+        return (weeks - 1 downTo 0).map { i ->
+            val ws = thisWeek.minusWeeks(i.toLong())
+            val start = maxOf(ws, m.from)
+            val end = ws.plusDays(6)
+            ws to if (start <= end && start <= today) calc.period(start..end, today).score else null
+        }
     }
 }

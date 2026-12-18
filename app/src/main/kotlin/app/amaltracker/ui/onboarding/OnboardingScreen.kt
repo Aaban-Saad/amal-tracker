@@ -82,7 +82,7 @@ fun OnboardingScreen(vm: MainViewModel) {
                 Spacer(Modifier.height(40.dp))
                 NafsIsland(NafsMood.FLOURISHING, Modifier.width(260.dp))
                 Spacer(Modifier.height(24.dp))
-                Text("Grow your nafs,\none amal at a time.", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
+                Text("Grow your qalb,\none amal at a time.", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "Every salah, every page of Quran, every dhikr grows a leaf on your tree.",

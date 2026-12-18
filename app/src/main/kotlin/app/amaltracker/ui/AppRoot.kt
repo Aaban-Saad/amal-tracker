@@ -3,19 +3,13 @@ package app.amaltracker.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -30,7 +24,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,13 +37,13 @@ import app.amaltracker.data.repo.AppState
 import app.amaltracker.data.repo.Snapshot
 import app.amaltracker.ui.amals.AmalEditorScreen
 import app.amaltracker.ui.amals.MyAmalsScreen
-import app.amaltracker.ui.common.GlassCard
 import app.amaltracker.ui.common.Glyph
 import app.amaltracker.ui.common.GlyphIcon
 import app.amaltracker.ui.excuses.ExcusesScreen
 import app.amaltracker.ui.groups.GroupDetailScreen
 import app.amaltracker.ui.groups.GroupsTab
-import app.amaltracker.ui.nafs.NafsIsland
+import app.amaltracker.ui.nafs.NafsScreen
+import app.amaltracker.ui.stats.StatsScreen
 import app.amaltracker.ui.onboarding.OnboardingScreen
 import app.amaltracker.ui.profile.PrayerSettingsScreen
 import app.amaltracker.ui.profile.ProfileScreen
@@ -62,11 +55,7 @@ import app.amaltracker.ui.theme.PillShape
 import app.amaltracker.ui.theme.glass
 import app.amaltracker.ui.theme.glow
 import app.amaltracker.ui.today.TodayScreen
-import app.amaltracker.domain.GrowthStage
-import app.amaltracker.domain.Levels
-import app.amaltracker.domain.NafsMood
 import java.time.LocalDate
-import kotlin.math.roundToInt
 
 @Composable
 fun AppRoot(vm: MainViewModel = hiltViewModel()) {
@@ -151,7 +140,7 @@ private fun Main(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainVie
 private enum class Tab(val label: String, val glyph: Glyph, val backdrop: Backdrop) {
     TODAY("Today", Glyph.Sun, Backdrop.Today),
     GROUPS("Groups", Glyph.People, Backdrop.Purple),
-    NAFS("Nafs", Glyph.Tree, Backdrop.Night),
+    NAFS("Qalb", Glyph.Tree, Backdrop.Night),
     STATS("Stats", Glyph.Bars, Backdrop.Blue),
     PROFILE("Profile", Glyph.Person, Backdrop.Night),
 }
@@ -176,8 +165,8 @@ private fun Tabs(
         when (current) {
             Tab.TODAY -> TodayScreen(s, cache, vm, onNewAmal)
             Tab.GROUPS -> GroupsTab(s, vm, onGroup)
-            Tab.NAFS -> NafsTab(latest, app.amaltracker.ui.today.displayHealth(cache, s.today(), s.today()))
-            Tab.STATS -> ComingSoon("Stats", "Heatmap, trends, salah quality and Quran progress, all from your logs on this phone.")
+            Tab.NAFS -> NafsScreen(s, cache)
+            Tab.STATS -> StatsScreen(s, cache, vm)
             Tab.PROFILE -> ProfileScreen(s, latest?.xp ?: 0, vm, onMyAmals, onExcuses, onPrayer)
         }
         PillNav(
@@ -213,52 +202,6 @@ private fun PillNav(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier =
             ) {
                 GlyphIcon(t.glyph, size = 24.dp, color = if (on) AmalColors.GlowLight else AmalColors.TextFaint)
             }
-        }
-    }
-}
-
-@Composable
-private fun NafsTab(latest: DayScoreEntity?, health: Double) {
-    val xp = latest?.xp ?: 0
-    val mood = NafsMood.fromHealth(health.roundToInt())
-    val level = Levels.levelFor(xp)
-    Column(
-        Modifier.statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 120.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text("Your nafs", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
-        NafsIsland(mood, Modifier.width(280.dp))
-        Text(mood.name.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.headlineMedium)
-        Text("${GrowthStage.forLevel(level).label} · Level $level", style = MaterialTheme.typography.bodyMedium, color = AmalColors.TextMuted)
-        Spacer(Modifier.height(16.dp))
-        GlassCard {
-            StatLine("Health", "${health.roundToInt()} / 100")
-            StatLine("XP", "$xp · next level at ${Levels.xpFor(level + 1)}")
-            StatLine("Streak", "${latest?.overallStreak ?: 0} days at 70% or more")
-        }
-        Text(
-            "Health follows your last week. The tree never dies: at its lowest it rests under snow, and three good days revive it.",
-            style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 12.dp),
-        )
-    }
-}
-
-@Composable
-private fun StatLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = AmalColors.TextSecondary)
-    }
-}
-
-@Composable
-private fun ComingSoon(title: String, body: String) {
-    Column(Modifier.statusBarsPadding().padding(horizontal = 20.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))
-        GlassCard {
-            Text("Coming soon", style = MaterialTheme.typography.titleSmall)
-            Text(body, style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
         }
     }
 }
