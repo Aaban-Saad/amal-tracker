@@ -46,6 +46,8 @@ import app.amaltracker.ui.theme.AmalColors
 import app.amaltracker.ui.theme.BackdropBox
 import app.amaltracker.ui.theme.StatusBarIcons
 import app.amaltracker.ui.theme.press
+import app.amaltracker.ui.theme.glass
+import app.amaltracker.ui.theme.PillShape
 import java.time.LocalTime
 
 /** Whether this phone has shown the qalb tree introduction. */
@@ -128,8 +130,9 @@ fun QalbIntro(onDone: () -> Unit) {
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 if (page < PAGES.lastIndex) Text(
-                    "Skip", style = MaterialTheme.typography.labelLarge, color = sky.ink2,
-                    modifier = Modifier.clip(CircleShape).press(label = "Skip") { onDone() }.padding(8.dp),
+                    "Skip", style = MaterialTheme.typography.labelLarge, color = AmalColors.ink,
+                    // A glass pill, so it stays readable over the moon's glow.
+                    modifier = Modifier.press(label = "Skip") { onDone() }.glass(PillShape).padding(horizontal = 16.dp, vertical = 8.dp),
                 ) else Spacer(Modifier.height(36.dp))
             }
             Crossfade(page, animationSpec = tween(350), label = "intro", modifier = Modifier.weight(1f)) { i ->
