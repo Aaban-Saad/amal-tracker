@@ -43,8 +43,6 @@ data class AmalPalette(
     /** The tab bar; nearly opaque because Compose has no backdrop blur for the template's frosted bar. */
     val nav: Color,
     val shadow: Color,
-    /** Strength of the faint tile pattern in the sky, 0 for none. */
-    val pattern: Float,
     val error: Color,
 )
 
@@ -58,7 +56,7 @@ val IshaTheme = AmalPalette(
     accentSoft = Color(0xFF173D45), onAccentSoft = Color(0xFF8FF0CB),
     warm = Color(0xFFFBCB6B), warmSoft = Color(0xFF3A3045), onWarmSoft = Color(0xFFFFD98A),
     rest = Color(0xFFA5B4FC), restSoft = Color(0xFF252B63), onRestSoft = Color(0xFFC9D2FF),
-    glow = Color(0x6B6EE7B7), nav = Color(0xFA14163A), shadow = Color(0x66000000), pattern = 0f,
+    glow = Color(0x6B6EE7B7), nav = Color(0xFA14163A), shadow = Color(0x66000000),
     error = Color(0xFFFF8A8A),
 )
 
@@ -72,12 +70,12 @@ val MaghribTheme = AmalPalette(
     accentSoft = Color(0xFF3B2B63), onAccentSoft = Color(0xFFDCC6FF),
     warm = Color(0xFFFFC27A), warmSoft = Color(0xFF43293A), onWarmSoft = Color(0xFFFFD3A6),
     rest = Color(0xFF9FC3FF), restSoft = Color(0xFF23305A), onRestSoft = Color(0xFFC7DBFF),
-    glow = Color(0x7AC9A7FF), nav = Color(0xFA281A40), shadow = Color(0x6B000000), pattern = 0f,
+    glow = Color(0x7AC9A7FF), nav = Color(0xFA281A40), shadow = Color(0x6B000000),
     error = Color(0xFFFF8F9E),
 )
 
 val IznikTheme = AmalPalette(
-    "iznik", "Iznik", "Deep cobalt with turquoise glow and a faint tile pattern", true,
+    "iznik", "Iznik", "Deep cobalt with turquoise glow", true,
     bg = Color(0xFF061A2E), bg2 = Color(0xFF0A2744), bgGlow = Color(0x3D28C8D2),
     surface = Color(0xFF0E2A47), surface2 = Color(0xFF143657),
     glass = Color(0x99103050), glassLine = Color(0x298CE6F0),
@@ -86,7 +84,7 @@ val IznikTheme = AmalPalette(
     accentSoft = Color(0xFF0F3E4A), onAccentSoft = Color(0xFF8FF3E8),
     warm = Color(0xFFF2C14E), warmSoft = Color(0xFF3A3420), onWarmSoft = Color(0xFFFFD97A),
     rest = Color(0xFFF28B82), restSoft = Color(0xFF3E2433), onRestSoft = Color(0xFFFFB8B0),
-    glow = Color(0x663EE0D0), nav = Color(0xFA0A243E), shadow = Color(0x6B000000), pattern = 0.5f,
+    glow = Color(0x663EE0D0), nav = Color(0xFA0A243E), shadow = Color(0x6B000000),
     error = Color(0xFFFF8A8A),
 )
 
@@ -100,7 +98,7 @@ val FajrTheme = AmalPalette(
     accentSoft = Color(0xFFDDF1E8), onAccentSoft = Color(0xFF0A5E45),
     warm = Color(0xFFA0620A), warmSoft = Color(0xFFFBEBD0), onWarmSoft = Color(0xFF74470A),
     rest = Color(0xFF4E46C8), restSoft = Color(0xFFE6E4FB), onRestSoft = Color(0xFF3A33A0),
-    glow = Color(0x475B4FD6), nav = Color(0xF7FFFFFF), shadow = Color(0x293C3C78), pattern = 0f,
+    glow = Color(0x475B4FD6), nav = Color(0xF7FFFFFF), shadow = Color(0x293C3C78),
     error = Color(0xFFC0392B),
 )
 

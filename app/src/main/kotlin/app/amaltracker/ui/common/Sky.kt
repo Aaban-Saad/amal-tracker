@@ -26,14 +26,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import app.amaltracker.data.repo.Snapshot
-import app.amaltracker.ui.theme.AmalColors
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import kotlin.math.PI
@@ -135,7 +133,6 @@ fun SkyScene(
     mosqueY: Float = 100f,
     mosqueScale: Float = 1f,
 ) {
-    val pattern = AmalColors.pattern
     Box(modifier) {
         Box(
             // Offscreen so the bottom edge can be erased to the page behind, with no seam.
@@ -143,10 +140,9 @@ fun SkyScene(
                 val k = size.width / 390f
                 val h = size.height / k
                 val hills = hillPaths(h)
-                val tiles = if (pattern > 0f) tilePath(h) else null
                 onDrawBehind {
                     scale(k, k, pivot = Offset.Zero) {
-                        drawScene(sky, h, moon, moonR, mosqueX, h - mosqueY, mosqueScale, hills, tiles, pattern)
+                        drawScene(sky, h, moon, moonR, mosqueX, h - mosqueY, mosqueScale, hills)
                     }
                 }
             },
@@ -199,27 +195,11 @@ private fun hillPaths(h: Float) = Hills(
     },
 )
 
-/** The Iznik tile: an eight-point star over a turned square, every 44 px. */
-private fun tilePath(h: Float) = Path().apply {
-    var y = 0f
-    while (y < h) {
-        var x = 0f
-        while (x < 390f) {
-            moveTo(x + 22f, y + 6f); lineTo(x + 26.6f, y + 17.4f); lineTo(x + 38f, y + 22f); lineTo(x + 26.6f, y + 26.6f)
-            lineTo(x + 22f, y + 38f); lineTo(x + 17.4f, y + 26.6f); lineTo(x + 6f, y + 22f); lineTo(x + 17.4f, y + 17.4f); close()
-            moveTo(x + 22f, y + 9.27f); lineTo(x + 34.73f, y + 22f); lineTo(x + 22f, y + 34.73f); lineTo(x + 9.27f, y + 22f); close()
-            x += 44f
-        }
-        y += 44f
-    }
-}
-
 private fun DrawScope.drawScene(
     sky: Sky, h: Float, moon: Offset, moonR: Float, mx: Float, my: Float, ms: Float,
-    hills: Hills, tiles: Path?, pattern: Float,
+    hills: Hills,
 ) {
     drawRect(Brush.verticalGradient(*sky.stops.toTypedArray(), startY = 0f, endY = h), size = Size(390f, h))
-    tiles?.let { drawPath(it, Color.White.copy(alpha = 0.22f * pattern), style = Stroke(1f)) }
     softOval(Offset(195f, h - 110), 280f, 110f, sky.glow)
 
     if (sky.stars > 0f) {
