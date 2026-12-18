@@ -52,7 +52,7 @@ fun SalahTier.percent(scale: SalahProfile, overrides: Map<String, Int>): Int? {
 enum class SalahTiming {
     /** Before the adhan: not yet valid. */
     BEFORE_TIME,
-    /** Within 15 minutes of the adhan. */
+    /** Within 15 minutes of the adhan, the 15th minute included. */
     EARLY,
     /** Later, but before the last 30 minutes. */
     IN_TIME,
@@ -72,7 +72,7 @@ object SalahTiers {
             prayedAt < start -> SalahTiming.BEFORE_TIME
             prayedAt >= end -> SalahTiming.QADA
             prayedAt >= end.minusMinutes(LATE_WINDOW_MINUTES) -> SalahTiming.LATE
-            prayedAt < start.plusMinutes(SalahTier.HOME_BEST_WINDOW_MINUTES.toLong()) -> SalahTiming.EARLY
+            prayedAt <= start.plusMinutes(SalahTier.HOME_BEST_WINDOW_MINUTES.toLong()) -> SalahTiming.EARLY
             else -> SalahTiming.IN_TIME
         }
     }

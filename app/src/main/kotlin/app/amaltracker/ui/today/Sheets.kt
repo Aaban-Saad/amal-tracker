@@ -177,11 +177,14 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
     val prayer = card.prayer
     val now = s.now()
     val initialAt: LocalDateTime = log?.prayedAt?.let { LocalDateTime.parse(it) } ?: run {
+        // A new log defaults to 15 minutes after the adhan, the last minute
+        // of the home top tier. If it is still earlier than that today, use now.
         val start = times?.start(prayer)
+        val default = start?.plusMinutes(SalahTier.HOME_BEST_WINDOW_MINUTES.toLong())
         when {
-            start == null -> if (date == s.today()) now else date.atTime(12, 0)
-            date == s.today() && now >= start -> now
-            else -> start.plusMinutes(5)
+            default == null -> if (date == s.today()) now else date.atTime(12, 0)
+            date == s.today() && now >= start && now < default -> now
+            else -> default
         }
     }
     var prayedAt by remember { mutableStateOf(initialAt) }
