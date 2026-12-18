@@ -61,6 +61,10 @@ import app.amaltracker.ui.groups.GroupDetailScreen
 import app.amaltracker.ui.groups.MemberScreen
 import app.amaltracker.ui.groups.GroupsTab
 import app.amaltracker.ui.nafs.NafsScreen
+import app.amaltracker.ui.nafs.QalbIntro
+import app.amaltracker.ui.nafs.QalbIntroPrefs
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.mutableStateOf
 import app.amaltracker.ui.stats.StatsScreen
 import app.amaltracker.ui.onboarding.OnboardingScreen
 import app.amaltracker.ui.profile.PrayerSettingsScreen
@@ -99,6 +103,10 @@ private fun Main(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainVie
     val pendingJoin by vm.pendingJoin.collectAsStateWithLifecycle()
     // An invite link opened while deep in a screen: go back to the tabs so the join dialog shows.
     LaunchedEffect(pendingJoin) { if (pendingJoin != null) nav.popBackStack("tabs", inclusive = false) }
+    // The qalb tree introduction: once on each phone after sign-in or setup, and on request from the Qalb tab.
+    val context = LocalContext.current
+    var intro by rememberSaveable { mutableStateOf(!QalbIntroPrefs.seen(context)) }
+    Box(Modifier.fillMaxSize()) {
     NavHost(nav, startDestination = "tabs") {
         composable("tabs") {
             Tabs(
@@ -108,6 +116,7 @@ private fun Main(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainVie
                 onExcuses = { nav.navigate("excuses") },
                 onPrayer = { nav.navigate("prayer") },
                 onGroup = { nav.navigate("group/$it") },
+                onIntro = { intro = true },
             )
         }
         composable("group/{gid}") { entry ->
@@ -157,6 +166,8 @@ private fun Main(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainVie
             BackdropBox { PrayerSettingsScreen(s, vm, onBack = { nav.popBackStack() }) }
         }
     }
+    if (intro) QalbIntro { QalbIntroPrefs.markSeen(context); intro = false }
+    }
 }
 
 private enum class Tab(val label: String, val glyph: Glyph) {
@@ -177,6 +188,7 @@ private fun Tabs(
     onExcuses: () -> Unit,
     onPrayer: () -> Unit,
     onGroup: (String) -> Unit,
+    onIntro: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val pendingJoin by vm.pendingJoin.collectAsStateWithLifecycle()
@@ -190,7 +202,7 @@ private fun Tabs(
                 when (current) {
                     Tab.TODAY -> TodayScreen(s, cache, vm, sky, onNewAmal, onOpenQalb = { tab = Tab.NAFS.ordinal })
                     Tab.GROUPS -> GroupsTab(s, vm, sky, onGroup)
-                    Tab.NAFS -> NafsScreen(s, cache, sky)
+                    Tab.NAFS -> NafsScreen(s, cache, sky, onIntro)
                     Tab.STATS -> StatsScreen(s, cache, vm, sky)
                     Tab.PROFILE -> ProfileScreen(s, latest?.xp ?: 0, vm, sky, onMyAmals, onExcuses, onPrayer)
                 }

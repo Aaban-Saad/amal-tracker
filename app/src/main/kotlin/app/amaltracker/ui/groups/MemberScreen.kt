@@ -40,6 +40,10 @@ import app.amaltracker.domain.Stats
 import app.amaltracker.domain.Streaks
 import app.amaltracker.domain.TrackingType
 import app.amaltracker.ui.MainViewModel
+import app.amaltracker.data.sync.QalbState
+import app.amaltracker.ui.nafs.NafsIsland
+import app.amaltracker.ui.today.displayHealth
+import androidx.compose.ui.text.style.TextAlign
 import app.amaltracker.ui.common.AmalTile
 import app.amaltracker.ui.common.Avatar
 import app.amaltracker.ui.common.Divider
@@ -129,6 +133,8 @@ fun MemberScreen(s: Snapshot, vm: MainViewModel, gid: String, uid: String, onBac
                     SecondaryButton("Manage member") { managing = true }
                 }
             }
+
+            MemberTree(s, vm, m.name, uid, m.isMe)
 
             Segmented(MemberRange.entries, range, { it.label }) { range = it; day = null }
 
@@ -300,5 +306,66 @@ private fun result(s: Snapshot, st: MemberStats, item: ScoreItem, past: Boolean)
         !item.required -> "Optional"
         past -> "Missed"
         else -> "Not yet"
+    }
+}
+
+/**
+ * Their qalb tree, as their own phone last worked it out: the same tree they
+ * see on their Qalb tab. Your own comes straight from this phone.
+ */
+@Composable
+private fun MemberTree(s: Snapshot, vm: MainViewModel, name: String, uid: String, isMe: Boolean) {
+    val trees by vm.syncer.coQalb.collectAsStateWithLifecycle(emptyMap())
+    val cache by vm.dayScores.collectAsStateWithLifecycle()
+    val today = s.today()
+    val q: QalbState? = if (isMe) {
+        val latest = cache[today] ?: cache.maxByOrNull { it.key }?.value
+        latest?.let { QalbState(uid, displayHealth(cache, today, today), it.xp, it.overallStreak, s.calc.isExcusedDay(today), today.toString()) }
+    } else trees[uid]
+    val first = name.substringBefore(' ')
+    if (q == null) {
+        InfoCard(Glyph.Tree, "$first's qalb tree", "Shows here once $first opens an up-to-date version of the app.")
+        return
+    }
+    val resting = q.resting && q.date == today
+    GlassCard {
+        Text(
+            if (isMe) "Your qalb" else "$first's qalb",
+            style = MaterialTheme.typography.labelMedium, color = AmalColors.ink2,
+            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+        )
+        Text(
+            if (resting) "Resting" else q.mood.name.lowercase().replaceFirstChar { it.uppercase() },
+            style = MaterialTheme.typography.headlineSmall, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+        )
+        Text(
+            "${q.stage.label}, level ${q.level}",
+            style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+        )
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            NafsIsland(q.mood, Modifier.width(230.dp), stage = q.stage, resting = resting, lantern = q.stage.hasLantern)
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+            Text("Health", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text("${q.health.roundToInt()} / 100", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
+        }
+        MeterBar(q.health.toFloat() / 100f)
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+            Text("Growth", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            val next = q.stage.next
+            Text(
+                if (next == null) "${q.xp} XP, fully grown" else "${q.xp} / ${next.minXp} XP to ${next.label}",
+                style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
+            )
+        }
+        val next = q.stage.next
+        MeterBar(if (next == null) 1f else (q.xp - q.stage.minXp).toFloat() / (next.minXp - q.stage.minXp), AmalColors.warm)
+        val stale = !isMe && q.date < today
+        Text(
+            "${q.streak}-day streak" + if (stale) " · as of ${q.date.format(LONG_DAY)}" else "",
+            style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 10.dp),
+        )
     }
 }

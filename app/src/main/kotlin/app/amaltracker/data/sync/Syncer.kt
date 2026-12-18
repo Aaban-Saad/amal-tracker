@@ -28,7 +28,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
@@ -47,6 +50,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlin.math.roundToInt
 import javax.inject.Singleton
 
 data class SyncStatus(
@@ -177,6 +181,8 @@ class Syncer @Inject constructor(
                 dao.profile()?.let { repo.recalc(LocalDate.parse(it.startDate)) }
             }
             repo.reconcileGroups()
+            // The tree is extra: a failure here must not fail the sync.
+            runCatching { publishQalb(uid) }
             _status.update { it.copy(running = false) }
         } catch (e: Exception) {
             _status.update { it.copy(running = false, error = e.message ?: e.toString()) }
@@ -252,6 +258,38 @@ class Syncer @Inject constructor(
             pg.rpc("group_excused_dates", buildJsonObject { put("gid", gid) }).decodeList<CoExcuseEntity>()
         }.filter { !it.deleted && it.userId != uid }.distinctBy { listOf(it.userId, it.startDate, it.endDate, it.scope) }
         groupDao.replaceCoMembers(profiles, excuses)
+        runCatching {
+            val trees = pg.rpc("co_member_qalb").decodeList<QalbState>().filter { it.userId != uid }
+            sync.putState(SyncStateEntity(CO_QALB, SupabaseModule.json.encodeToString(ListSerializer(QalbState.serializer()), trees)))
+        }
+    }
+
+    /** Co-members' trees as last pulled, by user id. */
+    val coQalb: Flow<Map<String, QalbState>> = sync.observeState(CO_QALB).map { v ->
+        v?.let { runCatching { SupabaseModule.json.decodeFromString(ListSerializer(QalbState.serializer()), it) }.getOrNull() }
+            .orEmpty().associateBy { it.userId }
+    }
+
+    /** Shares this user's tree with their groups, when it changed since last sent. */
+    private suspend fun publishQalb(uid: String) {
+        if (groupDao.myGroupIds(uid).isEmpty()) return
+        val s = repo.load() ?: return
+        val today = s.today()
+        val cache = dao.observeDayScores().first().associateBy { LocalDate.parse(it.date) }
+        val latest = cache[today] ?: cache.maxByOrNull { it.key }?.value ?: return
+        val q = QalbState(
+            userId = uid,
+            health = (app.amaltracker.ui.today.displayHealth(cache, today, today) * 10).roundToInt() / 10.0,
+            xp = latest.xp,
+            streak = latest.overallStreak,
+            resting = s.calc.isExcusedDay(today),
+            asOf = today.toString(),
+        )
+        val body = JsonObject(SupabaseModule.json.encodeToJsonElement(QalbState.serializer(), q).jsonObject - "updated_at")
+        val text = body.toString()
+        if (sync.state(QALB_SENT) == text) return
+        client.get().from("qalb_states").upsert(body)
+        sync.putState(SyncStateEntity(QALB_SENT, text))
     }
 
     /** Save pulled rows that differ from this phone's copy. Returns true if any did (for logs: any of the user's own). */
@@ -305,6 +343,8 @@ class Syncer @Inject constructor(
 
     companion object {
         const val LAST_SYNC = "last_sync"
+        private const val CO_QALB = "co_qalb"
+        private const val QALB_SENT = "qalb_sent"
         private const val CHUNK = 400
         private const val PAGE = 1000L
         /** Re-pull the last minute each time, in case a slow write landed behind the cursor. */

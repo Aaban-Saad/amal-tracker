@@ -77,7 +77,7 @@ private class NafsData(val badges: List<Badge>, val streaks: List<Pair<String, S
 private val BADGE_ICON = mapOf("full_day" to "🌕", "week" to "🔥", "forty" to "🌳", "fajr40" to "🌅", "khatm" to "📖", "ayyam" to "🌙")
 
 @Composable
-fun NafsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, liveSky: Sky) {
+fun NafsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, liveSky: Sky, onIntro: () -> Unit = {}) {
     val today = s.today()
     val latest = cache[today] ?: cache.maxByOrNull { it.key }?.value
     val health = displayHealth(cache, today, today)
@@ -163,6 +163,11 @@ fun NafsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, liveSky: Sky)
                     "Next level at ${Levels.xpFor(level + 1)} XP. Each day adds its score as XP. Health follows your last week. " +
                         "The tree never dies: at its lowest it rests under snow, and three days at 60% or more revive it.",
                     style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 12.dp),
+                )
+                Text(
+                    "How the tree works",
+                    style = MaterialTheme.typography.labelLarge, color = AmalColors.accent,
+                    modifier = Modifier.padding(top = 6.dp).press(label = "How the tree works") { onIntro() }.padding(vertical = 8.dp),
                 )
             }
 

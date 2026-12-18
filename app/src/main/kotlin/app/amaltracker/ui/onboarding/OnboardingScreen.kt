@@ -102,6 +102,8 @@ fun OnboardingScreen(vm: MainViewModel) {
                     "Every salah, every page of Quran, every dhikr grows a leaf on your tree.",
                     style = MaterialTheme.typography.bodyLarge, color = AmalColors.ink2, textAlign = TextAlign.Center,
                 )
+                // At least 28dp between the words and the button, even on a short screen.
+                Spacer(Modifier.height(28.dp))
                 Spacer(Modifier.weight(1f))
                 PrimaryButton("Get started", enabled = !busy) { step = 1 }
                 Spacer(Modifier.height(8.dp))
