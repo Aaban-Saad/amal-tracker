@@ -188,7 +188,7 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
         }
     }
     var prayedAt by remember { mutableStateOf(initialAt) }
-    var sunnah by remember { mutableStateOf(log?.withSunnah ?: false) }
+    var sunnah by remember { mutableStateOf(log?.withSunnah ?: true) }
     var scale by remember { mutableStateOf(log?.scale?.let { SalahProfile.valueOf(it) } ?: s.scale) }
     var reason by remember { mutableStateOf(log?.scaleReason?.let { ScaleReason.valueOf(it) }) }
     var tier by remember { mutableStateOf(log?.tier?.let { SalahTier.valueOf(it) }) }
@@ -199,6 +199,8 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
     val allowed = SalahTiers.allowed(scale, best)
     if (tier != null && tier !in allowed) tier = null
     val overrides = card.amal.latest.tiers
+    // Only an easier scale than your own needs a reason: home when yours is mosque.
+    val needsReason = scale == SalahProfile.HOME && s.scale == SalahProfile.MOSQUE
 
     AmalSheet(onDismiss) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -252,7 +254,7 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
         Text("Scale", style = MaterialTheme.typography.labelMedium, color = AmalColors.ink2)
         Spacer(Modifier.height(6.dp))
         Segmented(SalahProfile.entries, scale, { scaleLabel(it) + if (it == s.scale) " (yours)" else "" }) { scale = it }
-        if (scale != s.scale) {
+        if (needsReason) {
             Text(
                 "Using the ${scaleLabel(scale).lowercase()} scale for this prayer needs a reason. Your groups will see a small marker.",
                 style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 8.dp),
@@ -307,12 +309,12 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
         }
 
         Spacer(Modifier.height(16.dp))
-        PrimaryButton("Save", enabled = tier != null && (scale == s.scale || reason != null)) {
+        PrimaryButton("Save", enabled = tier != null && (!needsReason || reason != null)) {
             val t = tier ?: return@PrimaryButton
             val id = card.amal.id
             val at = prayedAt
             val sc = scale
-            val rs = reason
+            val rs = if (needsReason) reason else null
             val sn = sunnah
             vm.act { setSalah(id, date, t, at, sn, sc, rs) }
             onDismiss()

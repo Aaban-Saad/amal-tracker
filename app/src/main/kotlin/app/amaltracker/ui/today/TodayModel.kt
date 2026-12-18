@@ -127,7 +127,7 @@ fun buildToday(s: Snapshot, date: LocalDate, cache: Map<LocalDate, DayScoreEntit
             val start = times?.start(p)
             val end = times?.end(p)
             val (status, good) = when {
-                log?.tier != null -> (if (log.scale != null) "⌂ " else "") +
+                log?.tier != null -> (if (log.scale == SalahProfile.HOME.name && s.scale == SalahProfile.MOSQUE) "⌂ " else "") +
                     SalahTier.valueOf(log.tier).tileLabel(log.scale?.let { SalahProfile.valueOf(it) } ?: s.scale) to
                     (log.tier != SalahTier.MISSED.name && log.tier != SalahTier.QADA.name)
                 excused -> "Excused" to false
