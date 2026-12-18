@@ -23,11 +23,13 @@ jobs:
           if [ -z "$DB_URL" ] || [ -z "$PASSPHRASE" ]; then
             echo "::error::Set the SUPABASE_DB_URL and BACKUP_PASSPHRASE repository secrets (docs/SETUP.md)"; exit 1
           fi
+          set -o pipefail  # a failed pg_dump must fail the job, not leave an empty backup
           # pg_dump must be at least the server's major version (17).
           docker run --rm postgres:17 pg_dump "$DB_URL" --no-owner --no-privileges \
             --schema=public --schema=auth --exclude-table-data='auth.audit_log_entries' \
             | gzip > backup.sql.gz
-          test -s backup.sql.gz
+          # An empty dump still gzips to a few bytes, so check what's inside.
+          gunzip -c backup.sql.gz | grep -q 'CREATE TABLE public.logs'
           echo "$PASSPHRASE" | gpg --batch --yes --passphrase-fd 0 --symmetric --cipher-algo AES256 \
             -o backup.sql.gz.gpg backup.sql.gz
           rm backup.sql.gz
