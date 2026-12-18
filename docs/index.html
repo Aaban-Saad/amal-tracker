@@ -54,7 +54,7 @@
   body { margin: 0; font-family: Outfit, system-ui, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.55;
          transition: background .5s, color .5s; -webkit-font-smoothing: antialiased; }
   a { color: var(--accent); }
-  img { display: block; max-width: 100%; }
+  img { display: block; max-width: 100%; height: auto; }
   .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
   /* ---------- hero sky ---------- */
@@ -105,7 +105,7 @@
   .phones { position: relative; height: 600px; }
   .phone { position: absolute; width: 270px; border-radius: 38px; padding: 9px; background: #0a0a12;
            box-shadow: 0 30px 80px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08) inset; }
-  .phone img { border-radius: 30px; width: 100%; }
+  .phone img { border-radius: 30px; width: 100%; height: auto; aspect-ratio: 1080 / 2424; object-fit: cover; }
   .phones .p1 { left: 50%; top: 0; transform: translateX(-62%) rotate(-3deg); z-index: 2; }
   .phones .p2 { left: 50%; top: 60px; transform: translateX(8%) rotate(5deg); width: 240px; opacity: .96; }
 
@@ -244,13 +244,13 @@
         <h1>Every amal<br>grows a <em>leaf</em>.</h1>
         <p class="lead">Log your salah and daily good deeds, watch your Qalb tree grow, and encourage the people you love in small groups. Scored fairly, whether you pray at the mosque or at home.</p>
         <div class="ctas">
-          <a class="btn primary" id="dl" href="https://github.com/Aaban-Saad/amal-tracker/releases/download/v1.1.0/amal-tracker-v1.1.0.apk">
+          <a class="btn primary" id="dl" href="https://github.com/Aaban-Saad/amal-tracker/releases/latest">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
             Download for Android
           </a>
           <a class="btn ghost" href="#features">See what it does</a>
         </div>
-        <p class="fine"><span id="ver">Version 1.1.0</span> · Android 8.0 or newer · <a href="#install">How to install</a></p>
+        <p class="fine"><span id="ver">Latest version</span> · Android 8.0 or newer · <a href="#install">How to install</a></p>
       </div>
       <div class="phones">
         <div class="phone p2"><img src="assets/qalb.jpg" alt="The Qalb tree screen: a seedling in a bowl under a night sky" width="360" height="808"></div>
@@ -436,7 +436,7 @@
         <h2>Start growing today.</h2>
         <p class="sub" style="margin:0 auto">Small, steady deeds are the most beloved to Allah. Bring the people you love along.</p>
         <div class="ctas">
-          <a class="btn primary dl2" href="https://github.com/Aaban-Saad/amal-tracker/releases/download/v1.1.0/amal-tracker-v1.1.0.apk">
+          <a class="btn primary dl2" href="https://github.com/Aaban-Saad/amal-tracker/releases/latest">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
             Download for Android
           </a>
