@@ -60,7 +60,7 @@
   <p>Synced data is stored with <a href="https://supabase.com/privacy">Supabase</a>, our database provider, on servers in Singapore
      (AWS ap-southeast-1). It travels over encrypted HTTPS connections, and database access rules let each user read only their own data
      and what their groups share with them. Sign-in is handled by Google and Supabase; the app never sees your Google password.</p>
-  <p>Once a week the database is backed up. Backups are encrypted with AES-256 before they leave the server, are stored as private
+  <p>Once a week the database is backed up. Backups are encrypted with AES-256 (only the developer holds the key), are stored as
      GitHub Actions artifacts, and are deleted automatically after 90 days.</p>
   <p>Your data is not stored anywhere else and is not shared with any other company.</p>
 
