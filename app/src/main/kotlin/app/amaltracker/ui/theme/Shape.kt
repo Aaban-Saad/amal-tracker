@@ -4,15 +4,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
-/** Corner radii from the prototype. Most controls are full pills. */
+/** Corner radii from the UI template. Most controls are full pills. */
 object AmalRadii {
+    val Tile = 15.dp
     val Field = 16.dp
     val Option = 18.dp
-    val Fab = 20.dp
-    val Tile = 22.dp
+    val Banner = 20.dp
+    val Row = 22.dp
     val Card = 24.dp
     val Sheet = 32.dp
-    val Nav = 34.dp
 }
 
 val PillShape = RoundedCornerShape(percent = 50)
@@ -25,14 +25,8 @@ val AmalShapes = Shapes(
     extraLarge = RoundedCornerShape(AmalRadii.Sheet),
 )
 
-/** Spacing scale. Screens use 20dp side padding, cards 10dp apart. */
+/** Spacing scale. Screens use 16 to 20dp side padding. */
 object AmalSpacing {
-    val xs = 4.dp
-    val sm = 8.dp
-    val md = 12.dp
-    val lg = 16.dp
-    val screen = 20.dp
-    val xl = 24.dp
-    val navHeight = 68.dp
-    val navInset = 22.dp
+    val screen = 16.dp
+    val navHeight = 74.dp
 }

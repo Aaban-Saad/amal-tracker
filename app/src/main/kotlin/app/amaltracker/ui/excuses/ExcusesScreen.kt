@@ -39,7 +39,13 @@ import app.amaltracker.domain.Recurrence
 import app.amaltracker.domain.BuiltIns
 import app.amaltracker.domain.TrackingType
 import app.amaltracker.ui.MainViewModel
-import app.amaltracker.ui.common.AmalOrb
+import app.amaltracker.ui.common.AmalTile
+import app.amaltracker.ui.common.IconTile
+import app.amaltracker.ui.theme.AmalRadii
+import app.amaltracker.ui.theme.AmalSpacing
+import app.amaltracker.ui.theme.press
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.shape.RoundedCornerShape
 import app.amaltracker.ui.common.Chip
 import app.amaltracker.ui.common.Divider
 import app.amaltracker.ui.common.GlassCard
@@ -74,18 +80,18 @@ fun ExcusesScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit) {
     Column {
         ScreenHeader("Excused days", onBack = onBack)
         Column(
-            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 32.dp),
+            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = AmalSpacing.screen).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             InfoCard(
                 Glyph.Lock, "Only you can see why",
                 "Groups just see \"Excused\". Excused amals count at your own usual level, so nobody falls behind, and your streaks keep going.",
             )
-            PrimaryButton("Mark days as excused") { creating = true }
+            PrimaryButton("Mark days as excused", glyph = Glyph.Calendar) { creating = true }
 
             SectionTitle("Your excused days", trailing = "${s.excuses.size}")
             if (s.excuses.isEmpty()) {
-                Text("None yet. You can also mark past days.", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+                Text("None yet. You can also mark past days.", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
             } else {
                 GlassCard(padding = 0.dp) {
                     s.excuses.sortedByDescending { it.start }.forEachIndexed { i, e ->
@@ -93,7 +99,7 @@ fun ExcusesScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit) {
                         SettingRow(
                             rangeText(e.start, e.end),
                             "${e.reason.label} · ${scopeText(s, e.scope)}",
-                            leading = { GlyphIcon(Glyph.Moon, size = 20.dp, color = AmalColors.SkyLight) },
+                            leading = { IconTile(Glyph.Moon, AmalColors.onRestSoft, AmalColors.restSoft, 40.dp) },
                             onClick = { editing = e },
                         )
                     }
@@ -103,14 +109,14 @@ fun ExcusesScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit) {
             SectionTitle("Replacement amals", trailing = "Excused days only")
             Text(
                 "These appear on Today only on excused days. They count as optional, so they lift your day and never pull it down.",
-                style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+                style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
             )
             if (replacements.isNotEmpty()) {
                 GlassCard(padding = 0.dp) {
                     replacements.forEachIndexed { i, a ->
                         if (i > 0) Divider()
-                        SettingRow(a.name, a.category.displayName, leading = { AmalOrb(a, size = 32.dp) }, trailing = {
-                            Text("Archive", style = MaterialTheme.typography.labelMedium, color = AmalColors.TextMuted,
+                        SettingRow(a.name, a.category.displayName, leading = { AmalTile(a, size = 40.dp) }, trailing = {
+                            Text("Archive", style = MaterialTheme.typography.labelMedium, color = AmalColors.ink2,
                                 modifier = Modifier.clickable { vm.act { archive(a.id) } }.padding(6.dp))
                         })
                     }
@@ -160,7 +166,7 @@ private fun ExcuseEditor(s: Snapshot, vm: MainViewModel, existing: Excuse?, onDi
             DateBox("To", end, Modifier.weight(1f)) { picking = "end" }
         }
         Spacer(Modifier.height(14.dp))
-        Text("Reason (private)", style = MaterialTheme.typography.labelMedium, color = AmalColors.TextMuted)
+        Text("Reason (private)", style = MaterialTheme.typography.labelMedium, color = AmalColors.ink2)
         Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ExcuseReason.entries.forEach { r ->
@@ -171,7 +177,7 @@ private fun ExcuseEditor(s: Snapshot, vm: MainViewModel, existing: Excuse?, onDi
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("What it removes", style = MaterialTheme.typography.labelMedium, color = AmalColors.TextMuted)
+        Text("What it removes", style = MaterialTheme.typography.labelMedium, color = AmalColors.ink2)
         Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Category.entries.filter { c -> amals.any { it.category == c } }.forEach { c ->
@@ -186,13 +192,13 @@ private fun ExcuseEditor(s: Snapshot, vm: MainViewModel, existing: Excuse?, onDi
                 if (i > 0) Divider()
                 val on = a.id in scope.amalIds
                 Row(
-                    Modifier.fillMaxWidth().clickable {
+                    Modifier.fillMaxWidth().press(label = a.name, role = Role.Checkbox, scale = 0.985f) {
                         scope = scope.copy(amalIds = if (on) scope.amalIds - a.id else scope.amalIds + a.id)
                     }.padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    AmalOrb(a, size = 28.dp, showIcon = a.prayer == null)
+                    AmalTile(a, size = 34.dp)
                     Text(a.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     TickOrb(on, size = 24.dp)
                 }
@@ -207,7 +213,7 @@ private fun ExcuseEditor(s: Snapshot, vm: MainViewModel, existing: Excuse?, onDi
         }
         if (existing != null) {
             Spacer(Modifier.height(8.dp))
-            SecondaryButton("Remove these excused days", color = AmalColors.Error) {
+            SecondaryButton("Remove these excused days", color = AmalColors.error) {
                 vm.act("Removed") { deleteExcuse(existing.id) }
                 onDismiss()
             }
@@ -241,8 +247,8 @@ private fun ExcuseEditor(s: Snapshot, vm: MainViewModel, existing: Excuse?, onDi
 
 @Composable
 private fun DateBox(label: String, date: LocalDate, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.glass().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp)) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+    Column(modifier.glass(RoundedCornerShape(AmalRadii.Option)).press(label = label, scale = 0.97f, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
         Text(date.format(D), style = MaterialTheme.typography.titleSmall)
     }
 }

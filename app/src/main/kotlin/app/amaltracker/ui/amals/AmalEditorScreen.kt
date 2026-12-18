@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.amaltracker.data.repo.AmalInfo
@@ -52,13 +54,17 @@ import app.amaltracker.ui.common.GlassCard
 import app.amaltracker.ui.common.Glyph
 import app.amaltracker.ui.common.GlyphIcon
 import app.amaltracker.ui.common.InfoCard
-import app.amaltracker.ui.common.Orb
+import app.amaltracker.ui.common.CategoryTile
+import app.amaltracker.ui.common.StepCircle
 import app.amaltracker.ui.common.PrimaryButton
 import app.amaltracker.ui.common.ScreenHeader
 import app.amaltracker.ui.common.SecondaryButton
 import app.amaltracker.ui.common.ToggleRow
 import app.amaltracker.ui.theme.AmalColors
+import app.amaltracker.ui.theme.AmalRadii
+import app.amaltracker.ui.theme.AmalSpacing
 import app.amaltracker.ui.theme.glass
+import app.amaltracker.ui.theme.press
 import app.amaltracker.ui.theme.glassSelected
 import java.time.DayOfWeek
 import java.time.Month
@@ -160,25 +166,27 @@ fun AmalEditorScreen(
                 .verticalScroll(rememberScrollState())
                 .imePadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = AmalSpacing.screen)
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Orb(st.category, null, 52.dp, st.icon)
+                CategoryTile(st.category, 56.dp, st.icon)
                 OutlinedTextField(
                     value = st.name, onValueChange = { st.name = it.take(40) },
                     label = { Text("Name") }, singleLine = true,
                     modifier = Modifier.weight(1f),
                     colors = fieldColors(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(AmalRadii.Field),
                 )
             }
             Label("Icon")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ICONS.forEach { ic ->
                     Box(
-                        Modifier.size(42.dp).then(if (ic == st.icon) Modifier.glassSelected(CircleShape) else Modifier.glass(CircleShape)).clickable { st.icon = ic },
+                        Modifier.size(46.dp)
+                            .then(if (ic == st.icon) Modifier.glassSelected(RoundedCornerShape(AmalRadii.Tile)) else Modifier.glass(RoundedCornerShape(AmalRadii.Tile)))
+                            .press(label = "Icon $ic", scale = 0.9f) { st.icon = ic },
                         contentAlignment = Alignment.Center,
                     ) { Text(ic, fontSize = 18.sp) }
                 }
@@ -208,13 +216,13 @@ fun AmalEditorScreen(
                         value = st.target.toString(), onValueChange = { v -> st.target = v.filter { it.isDigit() }.take(5).toIntOrNull() ?: 0 },
                         label = { Text(if (st.type == TrackingType.DURATION) "Goal (minutes)" else "Goal") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f), colors = fieldColors(), shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.weight(1f), colors = fieldColors(), shape = RoundedCornerShape(AmalRadii.Field),
                     )
                     if (st.type == TrackingType.COUNT) {
                         OutlinedTextField(
                             value = st.unit, onValueChange = { st.unit = it.take(16) },
                             label = { Text("Unit (pages, times)") }, singleLine = true,
-                            modifier = Modifier.weight(1f), colors = fieldColors(), shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.weight(1f), colors = fieldColors(), shape = RoundedCornerShape(AmalRadii.Field),
                         )
                     }
                 }
@@ -236,9 +244,9 @@ fun AmalEditorScreen(
             Label("How much it counts: ${st.weight}")
             Slider(
                 value = st.weight.toFloat(), onValueChange = { st.weight = it.toInt() }, valueRange = 1f..10f, steps = 8,
-                colors = SliderDefaults.colors(thumbColor = AmalColors.Glow, activeTrackColor = AmalColors.Glow, inactiveTrackColor = AmalColors.GlassFillStrong),
+                colors = SliderDefaults.colors(thumbColor = AmalColors.accent, activeTrackColor = AmalColors.accent, inactiveTrackColor = AmalColors.surface2),
             )
-            Text("Salah counts 10, Quran 5, azkar 3.", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+            Text("Salah counts 10, Quran 5, azkar 3.", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
 
             GlassCard(padding = 0.dp) {
                 ToggleRow(
@@ -256,7 +264,7 @@ fun AmalEditorScreen(
             if (isEdit) {
                 Text(
                     "Name, icon and category change across your history. Goal, repeat, weight and required apply from today on, so past days keep their score.",
-                    style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+                    style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                 )
             }
             Spacer(Modifier.height(6.dp))
@@ -292,7 +300,7 @@ private fun RepeatDetails(st: EditorState) {
             Text(
                 if (st.repeat == Repeat.WEEKLY_QUOTA) "Counts in your week's score once met, or when the week ends."
                 else "Counts in your month's score once met, or when the month ends.",
-                style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+                style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
             )
         }
         Repeat.MONTHLY_DAYS -> {
@@ -323,29 +331,30 @@ private fun CalendarToggle(st: EditorState) {
 
 @Composable
 internal fun Stepper(label: String, value: Int, min: Int, max: Int, step: Int = 1, onChange: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().glass().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().glass(RoundedCornerShape(AmalRadii.Option)).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Box(Modifier.size(36.dp).glass(CircleShape).clickable { onChange((value - step).coerceAtLeast(min)) }, contentAlignment = Alignment.Center) {
-            GlyphIcon(Glyph.Minus, size = 16.dp)
-        }
-        Text("$value", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp))
-        Box(Modifier.size(36.dp).glass(CircleShape).clickable { onChange((value + step).coerceAtMost(max)) }, contentAlignment = Alignment.Center) {
-            GlyphIcon(Glyph.Plus, size = 16.dp)
-        }
+        StepCircle(Glyph.Minus, "Less $label", enabled = value > min) { onChange((value - step).coerceAtLeast(min)) }
+        Text("$value", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(56.dp), textAlign = TextAlign.Center)
+        StepCircle(Glyph.Plus, "More $label", enabled = value < max) { onChange((value + step).coerceAtMost(max)) }
     }
 }
 
 @Composable
 internal fun Label(text: String) =
-    Text(text, style = MaterialTheme.typography.labelMedium, color = AmalColors.TextMuted, modifier = Modifier.padding(top = 8.dp))
+    Text(text, style = MaterialTheme.typography.labelMedium, color = AmalColors.ink2, modifier = Modifier.padding(top = 8.dp))
 
 @Composable
 fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = AmalColors.Glow.copy(alpha = 0.6f),
-    unfocusedBorderColor = AmalColors.GlassBorderStrong,
-    focusedLabelColor = AmalColors.GlowText,
-    unfocusedLabelColor = AmalColors.TextMuted,
-    cursorColor = AmalColors.Glow,
-    focusedContainerColor = AmalColors.GlassFill,
-    unfocusedContainerColor = AmalColors.GlassFill,
+    focusedBorderColor = AmalColors.accent.copy(alpha = 0.6f),
+    unfocusedBorderColor = AmalColors.line,
+    focusedLabelColor = AmalColors.accent,
+    unfocusedLabelColor = AmalColors.ink2,
+    cursorColor = AmalColors.accent,
+    focusedContainerColor = AmalColors.surface2.copy(alpha = 0.6f),
+    unfocusedContainerColor = AmalColors.surface2.copy(alpha = 0.6f),
+    focusedTextColor = AmalColors.ink,
+    unfocusedTextColor = AmalColors.ink,
 )

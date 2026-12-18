@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import app.amaltracker.ui.AppRoot
 import app.amaltracker.ui.theme.AmalTheme
+import app.amaltracker.ui.theme.ThemeState
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        ThemeState.load(this)
         if (savedInstanceState == null) handleJoinLink(intent)
         setContent {
             AmalTheme {

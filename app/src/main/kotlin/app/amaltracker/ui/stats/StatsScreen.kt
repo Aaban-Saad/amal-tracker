@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -42,6 +41,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.amaltracker.data.local.DayScoreEntity
@@ -59,7 +59,15 @@ import app.amaltracker.ui.MainViewModel
 import app.amaltracker.ui.common.Chip
 import app.amaltracker.ui.common.GlassCard
 import app.amaltracker.ui.common.MeterBar
+import app.amaltracker.ui.common.Glyph
+import app.amaltracker.ui.common.GlyphIcon
 import app.amaltracker.ui.common.Segmented
+import app.amaltracker.ui.common.Sky
+import app.amaltracker.ui.common.SkyColumn
+import app.amaltracker.ui.common.SkyHeader
+import app.amaltracker.ui.theme.AmalRadii
+import app.amaltracker.ui.theme.AmalSpacing
+import app.amaltracker.ui.theme.PillShape
 import app.amaltracker.ui.theme.AmalColors
 import app.amaltracker.ui.theme.glass
 import kotlinx.coroutines.Dispatchers
@@ -78,17 +86,18 @@ private class StatsData(
     val khatm: Khatm,
 )
 
-private val Excused = AmalColors.SkyLight
-private val MEMBER_COLORS = listOf(AmalColors.Glow, AmalColors.Gold, AmalColors.Sky, Color(0xFFFF8FB8), AmalColors.Haze, Color(0xFFF27A6B))
+// Getters, not vals: the palette changes with the chosen theme.
+private val Excused get() = AmalColors.rest
+private val MEMBER_COLORS get() = listOf(AmalColors.accent, AmalColors.warm, AmalColors.rest, Color(0xFFFF8FB8), AmalColors.accent2, Color(0xFFF27A6B))
 private val DAY = DateTimeFormatter.ofPattern("d MMM")
 
 private fun tierColor(t: SalahTier): Color = when (t) {
-    SalahTier.BEST -> AmalColors.Glow
-    SalahTier.VERY_GOOD -> Color(0xFF7FD9B0)
-    SalahTier.GOOD -> AmalColors.SkyLight
-    SalahTier.ALONE_ON_TIME -> Color(0xFFC7C2F5)
-    SalahTier.QADA -> Color(0xFFF2A64A)
-    SalahTier.MISSED -> Color(0x33FFFFFF)
+    SalahTier.BEST -> AmalColors.accent
+    SalahTier.VERY_GOOD -> AmalColors.accent2
+    SalahTier.GOOD -> AmalColors.rest
+    SalahTier.ALONE_ON_TIME -> Color(0xFFB7B0F0)
+    SalahTier.QADA -> AmalColors.warm
+    SalahTier.MISSED -> AmalColors.line
 }
 
 private fun tierLabel(t: SalahTier, scale: SalahProfile) = when (scale) {
@@ -102,7 +111,7 @@ private fun tierLabel(t: SalahTier, scale: SalahProfile) = when (scale) {
  * their credited score in blue, never as zero.
  */
 @Composable
-fun StatsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainViewModel) {
+fun StatsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainViewModel, sky: Sky) {
     var range by rememberSaveable { mutableStateOf(Range.WEEK) }
     val today = s.today()
     val from = maxOf(s.startDate, today.minusDays(range.days - 1))
@@ -120,81 +129,77 @@ fun StatsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainView
         }
     }
 
-    Column(
-        Modifier.statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.padding(top = 12.dp)) {
-            Text("Stats", style = MaterialTheme.typography.headlineSmall)
-            Text("Your history, at a glance", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
-        }
-        Segmented(Range.entries, range, { it.label }) { range = it }
+    SkyColumn(sky, 138.dp) {
+        SkyHeader(sky, "Stats", "Your history, at a glance")
+        Column(Modifier.padding(horizontal = AmalSpacing.screen), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Segmented(Range.entries, range, { it.label }) { range = it }
 
-        val rangePages = data?.pages?.filterKeys { it in from..today }?.values?.sum() ?: 0
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Kpi("Avg score", data?.avg?.let { "${(it * 100).roundToInt()}%" } ?: "–", "last ${range.days} days", Modifier.weight(1f))
-            Kpi("Best streak", "${cache.values.maxOfOrNull { it.overallStreak } ?: 0}", "days at 70%+", Modifier.weight(1f))
-            Kpi("Quran", "$rangePages", "pages", Modifier.weight(1f))
-        }
+            val rangePages = data?.pages?.filterKeys { it in from..today }?.values?.sum() ?: 0
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Kpi(Glyph.Bars, "Avg score", data?.avg?.let { "${(it * 100).roundToInt()}%" } ?: "–", "last ${range.days} days", Modifier.weight(1f))
+                Kpi(Glyph.Flame, "Best streak", "${cache.values.maxOfOrNull { it.overallStreak } ?: 0}", "days at 70%+", Modifier.weight(1f))
+                Kpi(Glyph.Book, "Quran", "$rangePages", "pages", Modifier.weight(1f))
+            }
 
-        Card("Daily score", "Line is each day, dashes the 7-day average") {
-            TrendChart(cache, maxOf(s.startDate, today.minusDays(maxOf(range.days, 14) - 1)), today)
-        }
+            Card("Daily score", "Line is each day, dashes the 7-day average") {
+                TrendChart(cache, maxOf(s.startDate, today.minusDays(maxOf(range.days, 14) - 1)), today)
+            }
 
-        val weeks = if (range == Range.YEAR) 53 else 12
-        Card("Consistency", "Last $weeks weeks, one square a day") {
-            Heatmap(cache, s.engine.weekStartOf(today).minusWeeks(weeks - 1L), weeks, today, s.startDate)
-            Legend(listOf("Low" to AmalColors.Glow.copy(alpha = 0.2f), "Full day" to AmalColors.Glow, "Excused" to Excused.copy(alpha = 0.6f)))
-        }
+            val weeks = if (range == Range.YEAR) 53 else 12
+            Card("Consistency", "Last $weeks weeks, one square a day") {
+                Heatmap(cache, s.engine.weekStartOf(today).minusWeeks(weeks - 1L), weeks, today, s.startDate)
+                Legend(listOf("Low" to AmalColors.accent.copy(alpha = 0.25f), "Full day" to AmalColors.accent, "Excused" to Excused.copy(alpha = 0.6f)))
+            }
 
-        Card("Salah quality", "${if (s.scale == SalahProfile.MOSQUE) "Mosque" else "Home"} scale, share of prayers") {
-            val tiers = SalahTier.forProfile(s.scale)
-            val salah = data?.salah.orEmpty()
-            if (salah.values.all { it.isEmpty() }) Empty("No prayers in this range yet.")
-            else {
-                Prayer.entries.forEach { p ->
-                    val counts = salah[p] ?: return@forEach
-                    val total = counts.values.sum().coerceAtLeast(1)
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(p.displayName, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(64.dp))
-                        Row(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(AmalColors.GlassFill)) {
-                            tiers.forEach { t ->
-                                val n = counts[t] ?: 0
-                                if (n > 0) Box(Modifier.weight(n.toFloat() / total).height(12.dp).background(tierColor(t)))
+            Card("Salah quality", "${if (s.scale == SalahProfile.MOSQUE) "Mosque" else "Home"} scale, share of prayers") {
+                val tiers = SalahTier.forProfile(s.scale)
+                val salah = data?.salah.orEmpty()
+                if (salah.values.all { it.isEmpty() }) Empty("No prayers in this range yet.")
+                else {
+                    Prayer.entries.forEach { p ->
+                        val counts = salah[p] ?: return@forEach
+                        val total = counts.values.sum().coerceAtLeast(1)
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(p.displayName, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(64.dp))
+                            Row(Modifier.weight(1f).height(12.dp).clip(PillShape).background(AmalColors.surface2)) {
+                                tiers.forEach { t ->
+                                    val n = counts[t] ?: 0
+                                    if (n > 0) Box(Modifier.weight(n.toFloat() / total).height(12.dp).background(tierColor(t)))
+                                }
+                                val rest = total - tiers.sumOf { counts[it] ?: 0 }
+                                if (rest > 0) Spacer(Modifier.weight(rest.toFloat() / total))
                             }
-                            val rest = total - tiers.sumOf { counts[it] ?: 0 }
-                            if (rest > 0) Spacer(Modifier.weight(rest.toFloat() / total))
                         }
                     }
-                }
-                Legend(tiers.map { tierLabel(it, s.scale) to tierColor(it) })
-            }
-        }
-
-        Card("By category", "Completion in this range") {
-            val cats = data?.categories.orEmpty()
-            if (cats.isEmpty()) Empty("Nothing due in this range yet.")
-            cats.entries.sortedBy { it.key.ordinal }.forEach { (c, f) ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(c.displayName, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(64.dp))
-                    MeterBar(f.toFloat(), if (f >= 0.8) AmalColors.Glow else if (f >= 0.5) AmalColors.Gold else AmalColors.Sky, Modifier.weight(1f))
-                    Text("${(f * 100).roundToInt()}%", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSecondary, modifier = Modifier.width(44.dp).padding(start = 8.dp))
+                    Legend(tiers.map { tierLabel(it, s.scale) to tierColor(it) })
                 }
             }
-        }
 
-        val k = data?.khatm
-        Card("Quran khatm", k?.let {
-            "${it.pagesInto} of ${Badges.KHATM_PAGES} pages" + (if (it.completed > 0) " · ${it.completed} completed" else "") +
-                (it.daysLeft?.takeIf { d -> d <= 3650 }?.let { d -> " · about $d days to finish at your pace" } ?: "")
-        } ?: "") {
-            MeterBar((k?.pagesInto ?: 0).toFloat() / Badges.KHATM_PAGES, AmalColors.Sky, height = 12.dp)
-            Spacer(Modifier.height(12.dp))
-            Text("Pages per day", style = MaterialTheme.typography.labelSmall, color = AmalColors.TextSubtle)
-            PagesChart(data?.pages.orEmpty(), maxOf(s.startDate, today.minusDays(maxOf(range.days, 14) - 1)), today)
-        }
+            Card("By category", "Completion in this range") {
+                val cats = data?.categories.orEmpty()
+                if (cats.isEmpty()) Empty("Nothing due in this range yet.")
+                cats.entries.sortedBy { it.key.ordinal }.forEach { (c, f) ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(c.displayName, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(64.dp))
+                        MeterBar(f.toFloat(), if (f >= 0.8) null else if (f >= 0.5) AmalColors.warm else AmalColors.rest, Modifier.weight(1f))
+                        Text("${(f * 100).roundToInt()}%", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.width(44.dp).padding(start = 8.dp))
+                    }
+                }
+            }
 
-        GroupComparison(vm)
+            val k = data?.khatm
+            Card("Quran khatm", k?.let {
+                "${it.pagesInto} of ${Badges.KHATM_PAGES} pages" + (if (it.completed > 0) " · ${it.completed} completed" else "") +
+                    (it.daysLeft?.takeIf { d -> d <= 3650 }?.let { d -> " · about $d days to finish at your pace" } ?: "")
+            } ?: "") {
+                MeterBar((k?.pagesInto ?: 0).toFloat() / Badges.KHATM_PAGES, AmalColors.rest, height = 12.dp)
+                Spacer(Modifier.height(12.dp))
+                Text("Pages per day", style = MaterialTheme.typography.labelSmall, color = AmalColors.ink2)
+                PagesChart(data?.pages.orEmpty(), maxOf(s.startDate, today.minusDays(maxOf(range.days, 14) - 1)), today)
+            }
+
+            GroupComparison(vm)
+        }
     }
 }
 
@@ -226,23 +231,26 @@ private fun GroupComparison(vm: MainViewModel) {
 @Composable
 private fun Card(title: String, subtitle: String, content: @Composable () -> Unit) {
     GlassCard {
-        Text(title, style = MaterialTheme.typography.titleSmall)
-        if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.labelSmall, color = AmalColors.TextSubtle, modifier = Modifier.padding(bottom = 10.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
         content()
     }
 }
 
 @Composable
-private fun Kpi(label: String, value: String, sub: String, modifier: Modifier) {
-    Column(modifier.glass().padding(12.dp)) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = AmalColors.TextSubtle)
-        Text(value, style = MaterialTheme.typography.titleLarge)
-        Text(sub, style = MaterialTheme.typography.labelSmall, color = AmalColors.TextFaint)
+private fun Kpi(glyph: Glyph, label: String, value: String, sub: String, modifier: Modifier) {
+    Column(modifier.glass(RoundedCornerShape(AmalRadii.Row)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            GlyphIcon(glyph, size = 14.dp, color = AmalColors.accent, stroke = 2.2f)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = AmalColors.ink2, maxLines = 1)
+        }
+        Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Normal))
+        Text(sub, style = MaterialTheme.typography.labelSmall, color = AmalColors.ink3, maxLines = 1)
     }
 }
 
 @Composable
-private fun Empty(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+private fun Empty(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
 
 @Composable
 private fun Legend(items: List<Pair<String, Color>>) {
@@ -250,7 +258,7 @@ private fun Legend(items: List<Pair<String, Color>>) {
         items.forEach { (label, c) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Box(Modifier.size(9.dp).clip(CircleShape).background(c))
-                Text(label, style = MaterialTheme.typography.labelSmall, color = AmalColors.TextMuted)
+                Text(label, style = MaterialTheme.typography.labelSmall, color = AmalColors.ink2)
             }
         }
     }
@@ -264,23 +272,43 @@ private fun TrendChart(cache: Map<LocalDate, DayScoreEntity>, from: LocalDate, t
     val avg = Stats.movingAverage(values)
     val last = values.lastOrNull { it != null }
     val desc = "Daily score from ${from.format(DAY)} to ${to.format(DAY)}" + (last?.let { ", latest ${(it * 100).roundToInt()} percent" } ?: "")
-    Canvas(Modifier.fillMaxWidth().height(140.dp).semantics { contentDescription = desc }) {
+    val p = AmalColors
+    Canvas(Modifier.fillMaxWidth().height(150.dp).semantics { contentDescription = desc }) {
         val n = (days.size - 1).coerceAtLeast(1)
         fun x(i: Int) = size.width * i / n
-        fun y(v: Double) = (size.height - 8f) * (1f - v.toFloat()) + 4f
-        listOf(0.0, 0.5, 1.0).forEach { g -> drawLine(Color.White.copy(alpha = 0.07f), Offset(0f, y(g)), Offset(size.width, y(g)), 1f) }
+        fun y(v: Double) = (size.height - 10f) * (1f - v.toFloat()) + 5f
+        listOf(0.0, 0.5, 1.0).forEach { g -> drawLine(p.line, Offset(0f, y(g)), Offset(size.width, y(g)), 1f) }
         val main = linePath(values, ::x, ::y)
-        drawPath(linePath(avg, ::x, ::y), AmalColors.Gold.copy(alpha = 0.8f), style = Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))))
-        drawPath(main, AmalColors.Glow, style = Stroke(5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        // Soft area under the line, as the template's charts.
+        areaPaths(values, ::x, ::y, size.height).forEach { drawPath(it, Brush.verticalGradient(listOf(p.accent.copy(alpha = 0.28f), p.accent.copy(alpha = 0f)))) }
+        drawPath(linePath(avg, ::x, ::y), p.warm.copy(alpha = 0.85f), style = Stroke(2.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))))
+        drawPath(main, Brush.horizontalGradient(listOf(p.accent2, p.accent)), style = Stroke(6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         values.forEachIndexed { i, v ->
             if (v != null && cache[days[i]]?.excused == true) drawCircle(Excused, 7f, Offset(x(i), y(v)))
         }
         val li = values.indexOfLast { it != null }
         if (li >= 0) {
-            drawCircle(Color.White, 8f, Offset(x(li), y(values[li]!!)))
-            drawCircle(AmalColors.Glow, 8f, Offset(x(li), y(values[li]!!)), style = Stroke(4f))
+            drawCircle(p.accent.copy(alpha = 0.25f), 18f, Offset(x(li), y(values[li]!!)))
+            drawCircle(p.bg, 8f, Offset(x(li), y(values[li]!!)))
+            drawCircle(p.accent, 8f, Offset(x(li), y(values[li]!!)), style = Stroke(4f))
         }
     }
+}
+
+/** The filled areas under each unbroken run of [values]. */
+private fun areaPaths(values: List<Double?>, x: (Int) -> Float, y: (Double) -> Float, bottom: Float): List<Path> {
+    val out = mutableListOf<Path>()
+    var i = 0
+    while (i < values.size) {
+        if (values[i] == null) { i++; continue }
+        val start = i
+        val path = Path().apply { moveTo(x(i), bottom) }
+        while (i < values.size && values[i] != null) { path.lineTo(x(i), y(values[i]!!)); i++ }
+        path.lineTo(x(i - 1), bottom)
+        path.close()
+        if (i - start > 1) out += path
+    }
+    return out
 }
 
 /** A polyline that lifts the pen over days with nothing due. */
@@ -297,6 +325,7 @@ private fun linePath(avg: List<Double?>, x: (Int) -> Float, y: (Double) -> Float
 @Composable
 private fun Heatmap(cache: Map<LocalDate, DayScoreEntity>, firstWeek: LocalDate, weeks: Int, today: LocalDate, start: LocalDate) {
     val full = cache.filterKeys { it >= firstWeek }.values.count { (it.score ?: 0.0) >= 0.999 }
+    val p = AmalColors
     Canvas(Modifier.fillMaxWidth().height(if (weeks > 20) 70.dp else 130.dp).semantics { contentDescription = "Consistency over $weeks weeks: $full full days" }) {
         val gap = if (weeks > 20) 2f else 5f
         val cw = (size.width - gap * (weeks - 1)) / weeks
@@ -305,12 +334,12 @@ private fun Heatmap(cache: Map<LocalDate, DayScoreEntity>, firstWeek: LocalDate,
             val day = firstWeek.plusDays(w * 7L + d)
             val row = cache[day]
             val c = when {
-                day > today || day < start -> Color.White.copy(alpha = 0.03f)
-                row?.excused == true -> Excused.copy(alpha = 0.45f)
-                row?.score == null -> Color.White.copy(alpha = 0.06f)
-                else -> AmalColors.Glow.copy(alpha = 0.1f + 0.85f * row.score.toFloat())
+                day > today || day < start -> p.surface2.copy(alpha = 0.35f)
+                row?.excused == true -> p.rest.copy(alpha = 0.45f)
+                row?.score == null -> p.surface2
+                else -> p.accent.copy(alpha = 0.15f + 0.85f * row.score.toFloat())
             }
-            drawRoundRect(c, Offset(w * (cw + gap), d * (ch + gap)), Size(cw, ch), CornerRadius(minOf(cw, ch) * 0.25f))
+            drawRoundRect(c, Offset(w * (cw + gap), d * (ch + gap)), Size(cw, ch), CornerRadius(minOf(cw, ch) * 0.3f))
         }
     }
 }
@@ -320,26 +349,28 @@ private fun PagesChart(pages: Map<LocalDate, Int>, from: LocalDate, to: LocalDat
     val days = generateSequence(from) { it.plusDays(1) }.takeWhile { it <= to }.toList()
     val max = days.maxOfOrNull { pages[it] ?: 0 }?.coerceAtLeast(1) ?: 1
     val total = days.sumOf { pages[it] ?: 0 }
-    Canvas(Modifier.fillMaxWidth().height(60.dp).padding(top = 6.dp).semantics { contentDescription = "$total Quran pages from ${from.format(DAY)} to ${to.format(DAY)}" }) {
+    val p = AmalColors
+    Canvas(Modifier.fillMaxWidth().height(64.dp).padding(top = 6.dp).semantics { contentDescription = "$total Quran pages from ${from.format(DAY)} to ${to.format(DAY)}" }) {
         val bw = size.width / days.size.coerceAtLeast(1)
         days.forEachIndexed { i, d ->
             val h = size.height * (pages[d] ?: 0) / max
             if (h > 0) drawRoundRect(
-                Brush.verticalGradient(listOf(AmalColors.SkyLight, AmalColors.SkyDeep), startY = size.height - h, endY = size.height),
+                Brush.verticalGradient(listOf(p.rest, p.rest.copy(alpha = 0.45f)), startY = size.height - h, endY = size.height),
                 Offset(i * bw + bw * 0.15f, size.height - h), Size(bw * 0.7f, h), CornerRadius(bw * 0.2f),
             )
         }
-        drawLine(Color.White.copy(alpha = 0.1f), Offset(0f, size.height), Offset(size.width, size.height), 1f)
+        drawLine(p.line, Offset(0f, size.height), Offset(size.width, size.height), 1f)
     }
 }
 
 @Composable
 private fun LinesChart(series: List<List<Double?>>, colors: List<Color>) {
+    val grid = AmalColors.line
     Canvas(Modifier.fillMaxWidth().height(140.dp).semantics { contentDescription = "Weekly scores of ${series.size} members" }) {
         val n = ((series.maxOfOrNull { it.size } ?: 1) - 1).coerceAtLeast(1)
         fun x(i: Int) = size.width * i / n
         fun y(v: Double) = (size.height - 8f) * (1f - v.toFloat()) + 4f
-        listOf(0.0, 0.5, 1.0).forEach { g -> drawLine(Color.White.copy(alpha = 0.07f), Offset(0f, y(g)), Offset(size.width, y(g)), 1f) }
+        listOf(0.0, 0.5, 1.0).forEach { g -> drawLine(grid, Offset(0f, y(g)), Offset(size.width, y(g)), 1f) }
         series.forEachIndexed { si, vals ->
             val c = colors[si % colors.size]
             drawPath(linePath(vals, ::x, ::y), c, style = Stroke(4f, cap = StrokeCap.Round, join = StrokeJoin.Round))

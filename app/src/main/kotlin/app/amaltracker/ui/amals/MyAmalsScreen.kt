@@ -34,7 +34,12 @@ import app.amaltracker.domain.Reminder
 import app.amaltracker.domain.Rule
 import app.amaltracker.domain.TrackingType
 import app.amaltracker.ui.MainViewModel
-import app.amaltracker.ui.common.AmalOrb
+import app.amaltracker.ui.common.AmalTile
+import app.amaltracker.ui.common.GlyphIcon
+import app.amaltracker.ui.common.Tone
+import app.amaltracker.ui.theme.AmalSpacing
+import app.amaltracker.ui.theme.press
+import androidx.compose.ui.text.font.FontWeight
 import app.amaltracker.ui.common.Divider
 import app.amaltracker.ui.common.GlassCard
 import app.amaltracker.ui.common.Glyph
@@ -78,9 +83,9 @@ fun MyAmalsScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit, onNew: () 
     val archived = s.amals.filter { it.state == AmalState.ARCHIVED }
 
     Column {
-        ScreenHeader("My amals", onBack = onBack) { RoundIconButton(Glyph.Plus, "New amal", size = 40.dp, onClick = onNew) }
+        ScreenHeader("My amals", onBack = onBack) { RoundIconButton(Glyph.Plus, "New amal", size = 44.dp, onClick = onNew) }
         Column(
-            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 32.dp),
+            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = AmalSpacing.screen).padding(bottom = 32.dp),
         ) {
             Section("Built in", active.filter { it.isBuiltIn }) { selected = it.id }
             Section("Your own", active.filter { it.mine }, empty = "Tap + to make your own amal.") { selected = it.id }
@@ -99,23 +104,24 @@ fun MyAmalsScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit, onNew: () 
 private fun Section(title: String, amals: List<AmalInfo>, empty: String? = null, onClick: (AmalInfo) -> Unit) {
     SectionTitle(title, trailing = "${amals.size}")
     if (amals.isEmpty() && empty != null) {
-        Text(empty, style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+        Text(empty, style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
         return
     }
     GlassCard(padding = 0.dp) {
         amals.sortedBy { it.user?.sortOrder ?: 0 }.forEachIndexed { i, a ->
             if (i > 0) Divider()
             Row(
-                Modifier.fillMaxWidth().clickable { onClick(a) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().press(scale = 0.985f) { onClick(a) }.padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                AmalOrb(a, size = 34.dp, showIcon = a.prayer == null, dim = a.state != AmalState.ACTIVE)
+                AmalTile(a, size = 42.dp, dim = a.state != AmalState.ACTIVE)
                 Column(Modifier.weight(1f)) {
-                    Text(a.name, style = MaterialTheme.typography.bodyLarge)
-                    Text(summary(a), style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+                    Text(a.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
+                    Text(summary(a), style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
                 }
-                if (!a.required) Tag("Optional", AmalColors.SkyLight)
+                if (!a.required) Tag("Optional", Tone.Rest)
+                GlyphIcon(Glyph.Chevron, size = 16.dp, color = AmalColors.ink3)
             }
         }
     }
@@ -140,10 +146,10 @@ private fun AmalActions(a: AmalInfo, s: Snapshot, vm: MainViewModel, onEdit: () 
 
     AmalSheet(onDismiss) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            AmalOrb(a, size = 44.dp, showIcon = a.prayer == null)
+            AmalTile(a, size = 52.dp)
             Column {
                 Text(a.name, style = MaterialTheme.typography.titleLarge)
-                Text(summary(a), style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+                Text(summary(a), style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -166,7 +172,7 @@ private fun AmalActions(a: AmalInfo, s: Snapshot, vm: MainViewModel, onEdit: () 
             if (a.viaGroup != null || (!a.isBuiltIn && !a.mine)) {
                 Text(
                     "A group you're in has this amal, so it stays on your list. Leave the group to remove it.",
-                    style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+                    style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                 )
             } else if (a.isBuiltIn) {
                 if (a.state == AmalState.ACTIVE) {
@@ -177,7 +183,7 @@ private fun AmalActions(a: AmalInfo, s: Snapshot, vm: MainViewModel, onEdit: () 
                 if (a.trackingType != TrackingType.TIERED) {
                     SecondaryButton("Duplicate and customise") { vm.act("Copied as your own amal; the built-in is hidden") { duplicate(a.id) }; onDismiss() }
                 }
-                Text("Built-in amals can't be edited. Duplicate one to make a copy you can change.", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+                Text("Built-in amals can't be edited. Duplicate one to make a copy you can change.", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
             } else {
                 if (a.state == AmalState.ACTIVE) {
                     SecondaryButton("Edit") { onDismiss(); onEdit() }
@@ -185,7 +191,7 @@ private fun AmalActions(a: AmalInfo, s: Snapshot, vm: MainViewModel, onEdit: () 
                 } else {
                     SecondaryButton("Restore") { vm.act("Restored from today") { restore(a.id) }; onDismiss() }
                 }
-                SecondaryButton("Delete permanently", color = AmalColors.Error) { confirmDelete = true }
+                SecondaryButton("Delete permanently", color = AmalColors.error) { confirmDelete = true }
             }
         }
     }
@@ -194,7 +200,7 @@ private fun AmalActions(a: AmalInfo, s: Snapshot, vm: MainViewModel, onEdit: () 
         val n = logCount
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            containerColor = AmalColors.NightRaised,
+            containerColor = AmalColors.surface,
             title = { Text("Delete ${a.name}?") },
             text = {
                 Text(
@@ -208,7 +214,7 @@ private fun AmalActions(a: AmalInfo, s: Snapshot, vm: MainViewModel, onEdit: () 
                     vm.act("Deleted") { deletePermanently(a.id) }
                     confirmDelete = false
                     onDismiss()
-                }) { Text("Delete", color = AmalColors.Error) }
+                }) { Text("Delete", color = AmalColors.error) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep it") } },
         )

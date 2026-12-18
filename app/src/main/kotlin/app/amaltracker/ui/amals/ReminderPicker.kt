@@ -73,7 +73,7 @@ fun ReminderPicker(value: Reminder?, hasPrayerTimes: Boolean, defaultPrayer: Pra
                 }
                 Text(
                     if (hasPrayerTimes) value.describe() else "Set your location under Prayer times, or this reminder can't be timed.",
-                    style = MaterialTheme.typography.bodySmall, color = if (hasPrayerTimes) AmalColors.TextSubtle else AmalColors.Error,
+                    style = MaterialTheme.typography.bodySmall, color = if (hasPrayerTimes) AmalColors.ink2 else AmalColors.error,
                 )
             }
             null -> {}
@@ -93,15 +93,15 @@ fun ReminderPicker(value: Reminder?, hasPrayerTimes: Boolean, defaultPrayer: Pra
         val state = rememberTimePickerState(start.hour, start.minute, is24Hour = false)
         AlertDialog(
             onDismissRequest = { picking = false },
-            containerColor = AmalColors.NightRaised,
+            containerColor = AmalColors.surface,
             text = {
                 TimePicker(
                     state,
                     colors = TimePickerDefaults.colors(
-                        clockDialColor = AmalColors.GlassFillStrong,
-                        selectorColor = AmalColors.Glow,
-                        timeSelectorSelectedContainerColor = AmalColors.Glow.copy(alpha = 0.25f),
-                        periodSelectorSelectedContainerColor = AmalColors.Glow.copy(alpha = 0.25f),
+                        clockDialColor = AmalColors.surface2,
+                        selectorColor = AmalColors.accent,
+                        timeSelectorSelectedContainerColor = AmalColors.accent.copy(alpha = 0.25f),
+                        periodSelectorSelectedContainerColor = AmalColors.accent.copy(alpha = 0.25f),
                     ),
                 )
             },

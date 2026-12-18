@@ -25,21 +25,21 @@ private fun outfit(size: Int, weight: FontWeight, line: Float = 1.3f, tracking: 
     letterSpacing = tracking.em,
 )
 
-/** Sizes from the prototype, mapped onto Material 3 roles. */
+/** Sizes from the UI template, mapped onto Material 3 roles. Big numbers are set light. */
 val AmalTypography = Typography(
-    displayLarge = outfit(64, FontWeight.SemiBold, 1.0f, -0.03f),   // stepper number
-    displayMedium = outfit(56, FontWeight.SemiBold, 1.0f, -0.03f),  // today's score
-    displaySmall = outfit(36, FontWeight.SemiBold, 1.08f, -0.02f),  // onboarding title
-    headlineLarge = outfit(32, FontWeight.SemiBold, 1.1f, -0.02f),  // duo score
-    headlineMedium = outfit(28, FontWeight.SemiBold, 1.15f, -0.02f),// nafs name
-    headlineSmall = outfit(26, FontWeight.SemiBold, 1.2f, -0.01f),  // screen header
-    titleLarge = outfit(22, FontWeight.SemiBold, 1.25f),            // sheet title
-    titleMedium = outfit(18, FontWeight.SemiBold, 1.3f),            // group card
-    titleSmall = outfit(17, FontWeight.Medium, 1.3f),               // section
-    bodyLarge = outfit(16, FontWeight.Normal, 1.5f),
+    displayLarge = outfit(56, FontWeight.Normal, 1.0f, -0.03f),    // stepper number
+    displayMedium = outfit(66, FontWeight.Normal, 0.95f, -0.04f),  // today's score
+    displaySmall = outfit(36, FontWeight.SemiBold, 1.08f, -0.02f), // onboarding title
+    headlineLarge = outfit(40, FontWeight.Normal, 1.1f, -0.02f),   // qalb mood, podium
+    headlineMedium = outfit(28, FontWeight.SemiBold, 1.15f, -0.015f),
+    headlineSmall = outfit(26, FontWeight.SemiBold, 1.15f, -0.01f),// screen header
+    titleLarge = outfit(22, FontWeight.SemiBold, 1.2f),            // sheet title
+    titleMedium = outfit(18, FontWeight.SemiBold, 1.3f),           // section, group card
+    titleSmall = outfit(17, FontWeight.SemiBold, 1.3f),            // panel title
+    bodyLarge = outfit(16, FontWeight.Normal, 1.4f),
     bodyMedium = outfit(15, FontWeight.Normal, 1.45f),
-    bodySmall = outfit(13, FontWeight.Normal, 1.4f),
-    labelLarge = outfit(16, FontWeight.SemiBold, 1.2f),             // buttons
-    labelMedium = outfit(14, FontWeight.Medium, 1.3f),              // chips, segments
-    labelSmall = outfit(12, FontWeight.Normal, 1.3f),               // tags, captions
+    bodySmall = outfit(13, FontWeight.Normal, 1.35f),
+    labelLarge = outfit(16, FontWeight.SemiBold, 1.2f),            // buttons
+    labelMedium = outfit(14, FontWeight.Medium, 1.3f),             // chips, segments
+    labelSmall = outfit(12, FontWeight.Medium, 1.3f),              // tags, captions
 )

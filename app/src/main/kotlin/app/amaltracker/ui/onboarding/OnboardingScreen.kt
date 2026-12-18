@@ -46,7 +46,17 @@ import app.amaltracker.ui.nafs.NafsIsland
 import app.amaltracker.ui.profile.LocationPicker
 import app.amaltracker.ui.profile.Place
 import app.amaltracker.ui.theme.AmalColors
-import app.amaltracker.ui.theme.Backdrop
+import app.amaltracker.ui.common.IconTile
+import app.amaltracker.ui.common.Sky
+import app.amaltracker.ui.common.SkyScene
+import app.amaltracker.ui.theme.AmalRadii
+import app.amaltracker.ui.theme.StatusBarIcons
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import java.time.LocalTime
 import app.amaltracker.ui.theme.BackdropBox
 
 /**
@@ -73,20 +83,24 @@ fun OnboardingScreen(vm: MainViewModel) {
         }
     }
 
-    BackdropBox(Backdrop.Dawn) {
+    BackdropBox {
         if (step == 0) {
+            val sky = remember { Sky.byHour(LocalTime.now().hour) }
+            val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            StatusBarIcons(dark = sky.light)
+            SkyScene(sky, Modifier.fillMaxWidth().height(top + 430.dp), moon = Offset(312f, 120f), moonR = 22f, mosqueX = 58f, mosqueY = 96f)
             Column(
                 Modifier.statusBarsPadding().navigationBarsPadding().padding(24.dp).fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Spacer(Modifier.height(40.dp))
+                Spacer(Modifier.height(64.dp))
                 NafsIsland(NafsMood.FLOURISHING, Modifier.width(260.dp))
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(20.dp))
                 Text("Grow your qalb,\none amal at a time.", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "Every salah, every page of Quran, every dhikr grows a leaf on your tree.",
-                    style = MaterialTheme.typography.bodyLarge, color = AmalColors.TextSecondary, textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyLarge, color = AmalColors.ink2, textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.weight(1f))
                 PrimaryButton("Get started", enabled = !busy) { step = 1 }
@@ -94,11 +108,12 @@ fun OnboardingScreen(vm: MainViewModel) {
                 SecondaryButton(if (busy) "Restoring…" else "Sign in with Google", enabled = !busy) { signIn() }
                 Text(
                     "Sign in to keep your amals safe and use them on another phone. You can also start now and sign in later from Profile.",
-                    style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle, textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
         } else {
+            StatusBarIcons(dark = !AmalColors.isDark)
             Column(
                 Modifier.statusBarsPadding().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
                     .padding(horizontal = 24.dp, vertical = 16.dp),
@@ -106,18 +121,18 @@ fun OnboardingScreen(vm: MainViewModel) {
             ) {
                 Text("A few things first", style = MaterialTheme.typography.headlineSmall)
                 sync.email?.let {
-                    Text("Signed in as $it", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+                    Text("Signed in as $it", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
                 }
                 OutlinedTextField(
                     value = name, onValueChange = { name = it.take(30) }, singleLine = true,
-                    label = { Text("Your name") }, modifier = Modifier.fillMaxWidth(), colors = fieldColors(), shape = RoundedCornerShape(16.dp),
+                    label = { Text("Your name") }, modifier = Modifier.fillMaxWidth(), colors = fieldColors(), shape = RoundedCornerShape(AmalRadii.Field),
                 )
                 SectionTitle("Where do you usually pray?")
                 Segmented(SalahProfile.entries, scale, { if (it == SalahProfile.MOSQUE) "Mosque" else "Home" }) { scale = it }
                 Text(
                     if (scale == SalahProfile.MOSQUE) "Graded on jamaat: takbir-e-ula is the best tier."
                     else "Graded on timing: praying early with the sunnah is the best tier. Both scales reach 100%.",
-                    style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+                    style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                 )
                 SectionTitle("Your location, for prayer times")
                 val p = place
@@ -125,8 +140,8 @@ fun OnboardingScreen(vm: MainViewModel) {
                     GlassCard(padding = 0.dp) {
                         SettingRow(
                             p.name, PrayerCalculator.suggest(p.latitude, p.longitude).first.label,
-                            leading = { GlyphIcon(Glyph.Pin, size = 20.dp, color = AmalColors.GlowText) },
-                            trailing = { Text("Change", color = AmalColors.GlowText, style = MaterialTheme.typography.labelMedium) },
+                            leading = { IconTile(Glyph.Pin, AmalColors.onAccentSoft, AmalColors.accentSoft, 40.dp) },
+                            trailing = { Text("Change", color = AmalColors.accent, style = MaterialTheme.typography.labelMedium) },
                             onClick = { place = null },
                         )
                     }
@@ -142,7 +157,7 @@ fun OnboardingScreen(vm: MainViewModel) {
                 if (p == null) {
                     Text(
                         "You can skip the location and set it later in Profile. Without it there are no prayer times or tier suggestions.",
-                        style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+                        style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                     )
                 }
                 SecondaryButton("Back") { step = 0 }

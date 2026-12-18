@@ -1,6 +1,23 @@
 package app.amaltracker.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.key
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import app.amaltracker.ui.common.rememberSky
+import app.amaltracker.ui.theme.accentBrush
+import app.amaltracker.ui.theme.boxShadow
+import app.amaltracker.ui.theme.press
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -49,11 +66,9 @@ import app.amaltracker.ui.profile.PrayerSettingsScreen
 import app.amaltracker.ui.profile.ProfileScreen
 import app.amaltracker.ui.theme.AmalColors
 import app.amaltracker.ui.theme.AmalSpacing
-import app.amaltracker.ui.theme.Backdrop
 import app.amaltracker.ui.theme.BackdropBox
 import app.amaltracker.ui.theme.PillShape
 import app.amaltracker.ui.theme.glass
-import app.amaltracker.ui.theme.glow
 import app.amaltracker.ui.today.TodayScreen
 import java.time.LocalDate
 
@@ -66,14 +81,14 @@ fun AppRoot(vm: MainViewModel = hiltViewModel()) {
 
     Box(Modifier.fillMaxSize()) {
         when (val st = state) {
-            AppState.Loading -> BackdropBox(Backdrop.Today) {}
+            AppState.Loading -> BackdropBox {}
             AppState.NeedsSetup -> OnboardingScreen(vm)
             is AppState.Ready -> Main(st.snapshot, cache, vm)
         }
         SnackbarHost(
             snackbar,
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 96.dp, start = 16.dp, end = 16.dp),
-        ) { Snackbar(it, containerColor = AmalColors.NightRaised, contentColor = AmalColors.TextPrimary) }
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 104.dp, start = 16.dp, end = 16.dp),
+        ) { Snackbar(it, shape = PillShape, containerColor = AmalColors.ink, contentColor = AmalColors.bg) }
     }
 }
 
@@ -96,7 +111,7 @@ private fun Main(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainVie
         }
         composable("group/{gid}") { entry ->
             val gid = entry.arguments?.getString("gid").orEmpty()
-            BackdropBox(Backdrop.Purple) {
+            BackdropBox {
                 GroupDetailScreen(
                     s, vm, gid, onBack = { nav.popBackStack() },
                     onNewAmal = { nav.navigate("editor?group=$gid") },
@@ -115,7 +130,7 @@ private fun Main(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainVie
             val id = entry.arguments?.getString("id")
             val replace = entry.arguments?.getString("replace")
             val group = entry.arguments?.getString("group")
-            BackdropBox(if (group != null) Backdrop.Purple else Backdrop.Today) {
+            BackdropBox {
                 AmalEditorScreen(
                     s, vm, editId = id, replaceId = replace, groupId = group,
                     onDone = { nav.popBackStack() },
@@ -124,25 +139,25 @@ private fun Main(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainVie
             }
         }
         composable("myamals") {
-            BackdropBox(Backdrop.Today) {
+            BackdropBox {
                 MyAmalsScreen(s, vm, onBack = { nav.popBackStack() }, onNew = { nav.navigate("editor") }, onEdit = { nav.navigate("editor?id=$it") })
             }
         }
         composable("excuses") {
-            BackdropBox(Backdrop.Night) { ExcusesScreen(s, vm, onBack = { nav.popBackStack() }) }
+            BackdropBox { ExcusesScreen(s, vm, onBack = { nav.popBackStack() }) }
         }
         composable("prayer") {
-            BackdropBox(Backdrop.Dawn) { PrayerSettingsScreen(s, vm, onBack = { nav.popBackStack() }) }
+            BackdropBox { PrayerSettingsScreen(s, vm, onBack = { nav.popBackStack() }) }
         }
     }
 }
 
-private enum class Tab(val label: String, val glyph: Glyph, val backdrop: Backdrop) {
-    TODAY("Today", Glyph.Sun, Backdrop.Today),
-    GROUPS("Groups", Glyph.People, Backdrop.Purple),
-    NAFS("Qalb", Glyph.Tree, Backdrop.Night),
-    STATS("Stats", Glyph.Bars, Backdrop.Blue),
-    PROFILE("Profile", Glyph.Person, Backdrop.Night),
+private enum class Tab(val label: String, val glyph: Glyph) {
+    TODAY("Today", Glyph.Sun),
+    GROUPS("Groups", Glyph.People),
+    NAFS("Qalb", Glyph.Tree),
+    STATS("Stats", Glyph.Bars),
+    PROFILE("Profile", Glyph.Person),
 }
 
 @Composable
@@ -161,13 +176,18 @@ private fun Tabs(
     LaunchedEffect(pendingJoin) { if (pendingJoin != null) tab = Tab.GROUPS.ordinal }
     val current = Tab.entries[tab]
     val latest = cache[s.today()] ?: cache.maxByOrNull { it.key }?.value
-    BackdropBox(current.backdrop) {
-        when (current) {
-            Tab.TODAY -> TodayScreen(s, cache, vm, onNewAmal)
-            Tab.GROUPS -> GroupsTab(s, vm, onGroup)
-            Tab.NAFS -> NafsScreen(s, cache)
-            Tab.STATS -> StatsScreen(s, cache, vm)
-            Tab.PROFILE -> ProfileScreen(s, latest?.xp ?: 0, vm, onMyAmals, onExcuses, onPrayer)
+    val sky = rememberSky(s)
+    BackdropBox {
+        key(current) {
+            Box(Modifier.fillMaxSize().enterMotion()) {
+                when (current) {
+                    Tab.TODAY -> TodayScreen(s, cache, vm, sky, onNewAmal, onOpenQalb = { tab = Tab.NAFS.ordinal })
+                    Tab.GROUPS -> GroupsTab(s, vm, sky, onGroup)
+                    Tab.NAFS -> NafsScreen(s, cache, sky)
+                    Tab.STATS -> StatsScreen(s, cache, vm, sky)
+                    Tab.PROFILE -> ProfileScreen(s, latest?.xp ?: 0, vm, sky, onMyAmals, onExcuses, onPrayer)
+                }
+            }
         }
         PillNav(
             selected = tab,
@@ -175,32 +195,57 @@ private fun Tabs(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = AmalSpacing.screen, vertical = 16.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
         )
     }
 }
 
+/** A screen slides up 10dp and fades in when it opens, as in the template. */
+private fun Modifier.enterMotion(): Modifier = composed {
+    val a = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { a.animateTo(1f, tween(450, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f))) }
+    graphicsLayer { alpha = a.value; translationY = (1f - a.value) * 10.dp.toPx() }
+}
+
+/** The floating pill tab bar: labelled tabs, the active one a glowing gradient pill. */
 @Composable
 private fun PillNav(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
             .height(AmalSpacing.navHeight)
-            .glass(PillShape, fill = AmalColors.NavSurface)
+            .boxShadow(AmalColors.shadow, 30.dp, 37.dp, offsetY = 14.dp)
+            .glass(PillShape, fill = AmalColors.nav)
             .padding(horizontal = 6.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Tab.entries.forEachIndexed { i, t ->
             val on = i == selected
-            Box(
+            val a by animateFloatAsState(if (on) 1f else 0f, tween(300), label = "tab")
+            Column(
                 Modifier
-                    .size(width = 56.dp, height = 52.dp)
-                    .then(if (on) Modifier.glow(AmalColors.Glow, 0.35f) else Modifier)
-                    .clickable(onClickLabel = t.label) { onSelect(i) },
-                contentAlignment = Alignment.Center,
+                    .weight(1f)
+                    .height(64.dp)
+                    .semantics { this.selected = on }
+                    .press(role = Role.Tab) { onSelect(i) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
             ) {
-                GlyphIcon(t.glyph, size = 24.dp, color = if (on) AmalColors.GlowLight else AmalColors.TextFaint)
+                Box(Modifier.size(50.dp, 32.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .graphicsLayer { alpha = a }
+                            .boxShadow(AmalColors.glow, 14.dp, 16.dp)
+                            .clip(PillShape)
+                            .background(accentBrush()),
+                    )
+                    GlyphIcon(t.glyph, size = 21.dp, color = lerp(AmalColors.ink2, AmalColors.onAccent, a))
+                }
+                Text(
+                    t.label, style = MaterialTheme.typography.labelSmall,
+                    color = if (on) AmalColors.ink else AmalColors.ink2, maxLines = 1,
+                )
             }
         }
     }

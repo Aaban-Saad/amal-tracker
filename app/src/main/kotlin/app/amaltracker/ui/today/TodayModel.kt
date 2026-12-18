@@ -42,6 +42,16 @@ fun SalahTier.shortLabel(scale: SalahProfile): String = when (scale) {
     }
 }
 
+/** One or two words, to fit the narrow salah cards on Today. */
+private fun SalahTier.tileLabel(scale: SalahProfile): String = when (this) {
+    SalahTier.BEST -> if (scale == SalahProfile.MOSQUE) "Takbir" else "Early"
+    SalahTier.VERY_GOOD -> if (scale == SalahProfile.MOSQUE) "Jamaat" else "On time"
+    SalahTier.GOOD -> if (scale == SalahProfile.MOSQUE) "Masbuq" else "Late"
+    SalahTier.ALONE_ON_TIME -> "Alone"
+    SalahTier.QADA -> "Qada"
+    SalahTier.MISSED -> "Missed"
+}
+
 data class SalahCard(
     val amal: AmalInfo,
     val prayer: Prayer,
@@ -118,12 +128,12 @@ fun buildToday(s: Snapshot, date: LocalDate, cache: Map<LocalDate, DayScoreEntit
             val end = times?.end(p)
             val (status, good) = when {
                 log?.tier != null -> (if (log.scale != null) "⌂ " else "") +
-                    SalahTier.valueOf(log.tier).shortLabel(log.scale?.let { SalahProfile.valueOf(it) } ?: s.scale) to
+                    SalahTier.valueOf(log.tier).tileLabel(log.scale?.let { SalahProfile.valueOf(it) } ?: s.scale) to
                     (log.tier != SalahTier.MISSED.name && log.tier != SalahTier.QADA.name)
                 excused -> "Excused" to false
                 date == today && start != null && now < start -> untilText(now, start) to false
                 date == today && start != null && end != null && now < end -> "Now" to false
-                else -> "Log it" to false
+                else -> "Log" to false
             }
             salah += SalahCard(a, p, start, log, status, good, date == today && start != null && end != null && now >= start && now < end, excused)
             if (r.required) { due++; if (f > 0) done++ }

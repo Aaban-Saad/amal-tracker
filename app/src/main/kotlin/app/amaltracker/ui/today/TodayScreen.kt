@@ -1,26 +1,40 @@
 package app.amaltracker.ui.today
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -40,25 +54,47 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.amaltracker.data.local.DayScoreEntity
 import app.amaltracker.data.repo.Snapshot
+import app.amaltracker.domain.Category
 import app.amaltracker.domain.GrowthStage
 import app.amaltracker.domain.NafsMood
 import app.amaltracker.domain.TrackingType
 import app.amaltracker.ui.MainViewModel
-import app.amaltracker.ui.common.AmalOrb
+import app.amaltracker.ui.common.AmalTile
+import app.amaltracker.ui.common.Banner
 import app.amaltracker.ui.common.Glyph
 import app.amaltracker.ui.common.GlyphIcon
+import app.amaltracker.ui.common.InfoCard
+import app.amaltracker.ui.common.MeterBar
+import app.amaltracker.ui.common.OrbWell
 import app.amaltracker.ui.common.RoundIconButton
 import app.amaltracker.ui.common.SectionTitle
-import app.amaltracker.ui.common.Tag
+import app.amaltracker.ui.common.Sky
+import app.amaltracker.ui.common.SkyScene
 import app.amaltracker.ui.common.TickOrb
+import app.amaltracker.ui.common.Tone
 import app.amaltracker.ui.nafs.NafsIsland
 import app.amaltracker.ui.theme.AmalColors
+import app.amaltracker.ui.theme.AmalRadii
+import app.amaltracker.ui.theme.PillShape
+import app.amaltracker.ui.common.SkyColumn
+import app.amaltracker.ui.theme.accentBrush
+import app.amaltracker.ui.theme.boxShadow
 import app.amaltracker.ui.theme.glass
-import app.amaltracker.ui.theme.glassSelected
+import app.amaltracker.ui.theme.press
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -67,9 +103,17 @@ import kotlin.math.roundToInt
 
 private val DAY_TITLE = DateTimeFormatter.ofPattern("EEEE, d MMM")
 private val STRIP_DOW = DateTimeFormatter.ofPattern("EEE")
+private val DOW = DateTimeFormatter.ofPattern("EEEE")
 
 @Composable
-fun TodayScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainViewModel, onNewAmal: () -> Unit) {
+fun TodayScreen(
+    s: Snapshot,
+    cache: Map<LocalDate, DayScoreEntity>,
+    vm: MainViewModel,
+    sky: Sky,
+    onNewAmal: () -> Unit,
+    onOpenQalb: () -> Unit,
+) {
     val today = s.today()
     var dateText by rememberSaveable { mutableStateOf(today.toString()) }
     val date = LocalDate.parse(dateText).coerceIn(s.startDate, today)
@@ -78,93 +122,64 @@ fun TodayScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainView
     var countFor by remember { mutableStateOf<AmalRow?>(null) }
     var showCalendar by remember { mutableStateOf(false) }
 
-    Column(
-        Modifier
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 120.dp),
-    ) {
-        Header(s, model, onNewAmal = onNewAmal, onCalendar = { showCalendar = true })
+    SkyColumn(sky, 330.dp) {
+        Hero(s, model, sky, onNewAmal = onNewAmal, onCalendar = { showCalendar = true }, onOpenQalb = onOpenQalb)
         DateStrip(s.startDate, today, date, cache) { dateText = it.toString() }
 
         if (!model.isToday) {
-            Row(
-                Modifier
-                    .padding(horizontal = 20.dp, vertical = 6.dp)
-                    .fillMaxWidth()
-                    .glass(RoundedCornerShape(18.dp), fill = AmalColors.Gold.copy(alpha = 0.10f), border = AmalColors.Gold.copy(alpha = 0.35f))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Editing ${date.format(DAY_TITLE)}", style = MaterialTheme.typography.labelMedium, color = AmalColors.GoldText)
-                    Text("Changes are marked logged later", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
-                }
-                Text(
-                    "Back to today",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = AmalColors.GlowText,
-                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { dateText = today.toString() }.padding(8.dp),
-                )
-            }
+            Banner(
+                Glyph.Edit, "Changes are marked logged later", Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                title = "Editing ${date.format(DAY_TITLE)}", tone = Tone.Warm,
+                action = "Back to today", onAction = { dateText = today.toString() },
+            )
         }
 
-        ScoreBlock(model)
-
         if (model.excusedDay) {
-            Row(
-                Modifier
-                    .padding(horizontal = 20.dp, vertical = 6.dp)
-                    .fillMaxWidth()
-                    .glass(RoundedCornerShape(18.dp), fill = AmalColors.Sky.copy(alpha = 0.10f), border = AmalColors.Sky.copy(alpha = 0.35f))
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Banner(
+                Glyph.Moon, "Excused amals count at your usual level, and your streak is kept. Replacement amals can lift the day further.",
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), title = "Excused day", tone = Tone.Rest,
             ) {
-                GlyphIcon(Glyph.Moon, size = 22.dp, color = AmalColors.SkyLight)
-                Column {
-                    Text("Excused day", style = MaterialTheme.typography.labelMedium, color = AmalColors.SkyLight)
-                    Text(
-                        "Excused amals count at your usual level. Replacement amals can lift the day further.",
-                        style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
-                    )
-                }
+                Text(
+                    "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا", fontSize = 20.sp, color = AmalColors.onRestSoft,
+                    style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Rtl),
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                )
+                Text("Surely with hardship comes ease. (94:5)", style = MaterialTheme.typography.labelSmall, color = AmalColors.onRestSoft)
             }
         }
 
         if (model.salah.isNotEmpty()) {
             SectionTitle(
-                if (model.isToday) "Salah today" else "Salah", Modifier.padding(horizontal = 20.dp),
-                trailing = "${model.salah.count { it.log?.tier != null && it.log.tier != "MISSED" }} of ${model.salah.size}",
+                "Salah", Modifier.padding(horizontal = 20.dp),
+                trailing = if (model.excusedDay) "Excused" else "${model.salah.count { it.log?.tier != null && it.log.tier != "MISSED" }} of ${model.salah.size}",
             )
-            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(model.salah, key = { it.amal.id }) { card -> SalahTile(card) { salahFor = card } }
+            // The prayer that matters now glows: the one in its time and not yet logged, else the next one.
+            val glowing = if (!model.isToday || model.excusedDay) null
+            else model.salah.firstOrNull { it.now && it.log?.tier == null } ?: model.salah.firstOrNull { it.log?.tier == null && it.status.startsWith("in ") }
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                model.salah.forEach { card -> SalahTile(card, card == glowing, Modifier.weight(1f)) { salahFor = card } }
             }
         }
 
         if (model.replacements.isNotEmpty()) {
             SectionTitle("For your excused day", Modifier.padding(horizontal = 20.dp), trailing = "Optional")
-            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                model.replacements.forEach { row -> AmalRowView(row) { onRowTap(row, date, vm) { countFor = it } } }
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                model.replacements.forEach { row -> AmalRowView(row, onPlusOne = plusOne(row, date, vm)) { onRowTap(row, date, vm) { countFor = it } } }
             }
         }
 
         model.groups.forEach { (category, rows) ->
-            val title = if (category == app.amaltracker.domain.Category.SALAH && model.salah.isNotEmpty()) "More salah" else category.displayName
+            val title = if (category == Category.SALAH && model.salah.isNotEmpty()) "More salah" else category.displayName
             SectionTitle(title, Modifier.padding(horizontal = 20.dp), trailing = "${rows.count { it.done }} of ${rows.size}")
-            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                rows.forEach { row -> AmalRowView(row) { onRowTap(row, date, vm) { countFor = it } } }
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                rows.forEach { row -> AmalRowView(row, onPlusOne = plusOne(row, date, vm)) { onRowTap(row, date, vm) { countFor = it } } }
             }
         }
 
         if (model.salah.isEmpty() && model.groups.isEmpty()) {
-            Text(
-                "Nothing is due on this day.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = AmalColors.TextMuted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(32.dp),
-            )
+            Box(Modifier.padding(16.dp)) {
+                InfoCard(Glyph.Leaf, "Nothing is due on this day", "Add the amals you want to keep with the + button at the top.")
+            }
         }
     }
 
@@ -188,21 +203,105 @@ private fun onRowTap(row: AmalRow, date: LocalDate, vm: MainViewModel, openCount
     }
 }
 
+/** Counts and quotas get a +1 button on their row; minutes open the sheet instead. */
+private fun plusOne(row: AmalRow, date: LocalDate, vm: MainViewModel): (() -> Unit)? =
+    if (row.isQuota || row.amal.trackingType == TrackingType.COUNT) {
+        { val id = row.amal.id; val v = (row.log?.value ?: 0) + 1; vm.act { setValue(id, date, v) } }
+    } else null
+
+/**
+ * The sky scene at the top of Today: greeting and date, the day's score on
+ * the left, and the qalb tree floating over the hills on the right.
+ */
 @Composable
-private fun Header(s: Snapshot, m: TodayModel, onNewAmal: () -> Unit, onCalendar: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
-        Column(Modifier.weight(1f)) {
-            Text("Assalamu alaikum, ${s.profile.displayName}", style = MaterialTheme.typography.bodyMedium, color = AmalColors.TextSubtle)
-            Text(m.date.format(DAY_TITLE), style = MaterialTheme.typography.headlineSmall)
-            m.hijri?.let { Text(it.toString(), style = MaterialTheme.typography.bodySmall, color = AmalColors.TextFaint) }
+private fun Hero(s: Snapshot, m: TodayModel, sky: Sky, onNewAmal: () -> Unit, onCalendar: () -> Unit, onOpenQalb: () -> Unit) {
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(Modifier.fillMaxWidth().height(top + 330.dp)) {
+        SkyScene(sky, Modifier.fillMaxSize(), moon = Offset(214f, 146f), moonR = 16f, mosqueX = 200f, mosqueY = 120f, mosqueScale = 0.72f)
+
+        Row(Modifier.fillMaxWidth().padding(top = top + 10.dp, start = 20.dp, end = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text("Assalamu alaikum, ${s.profile.displayName}", style = MaterialTheme.typography.bodyMedium, color = sky.ink2, maxLines = 1)
+                Text(m.date.format(DAY_TITLE), style = MaterialTheme.typography.headlineSmall, color = sky.ink)
+                m.hijri?.let { Text(it.toString(), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = sky.ink2) }
+            }
+            RoundIconButton(Glyph.Calendar, "Pick a date", sky = sky, onClick = onCalendar)
+            RoundIconButton(Glyph.Plus, "New amal", sky = sky, onClick = onNewAmal)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RoundIconButton(Glyph.Calendar, "Pick a date", onClick = onCalendar)
-            RoundIconButton(Glyph.Plus, "New amal", onClick = onNewAmal)
+
+        val mood = NafsMood.fromHealth(m.health.roundToInt())
+        val stage = GrowthStage.forLevel(m.level)
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 4.dp, y = top + 104.dp)
+                .width(196.dp)
+                .press(label = "Open your qalb", role = Role.Button, scale = 0.97f, onClick = onOpenQalb),
+        ) {
+            NafsIsland(mood = mood, modifier = Modifier.fillMaxWidth(), stage = stage, resting = m.excusedDay, lantern = stage.hasLantern)
+        }
+
+        ScoreBlock(m, sky, Modifier.padding(start = 20.dp, top = top + 84.dp).width(170.dp))
+    }
+}
+
+@Composable
+private fun ScoreBlock(m: TodayModel, sky: Sky, modifier: Modifier) {
+    val target = m.score?.let { (it * 100).roundToInt() }
+    val shown by animateIntAsState(target ?: 0, tween(650, easing = FastOutSlowInEasing), label = "score")
+    Column(
+        modifier.drawBehind {
+            if (sky.veil.alpha > 0f) drawCircle(
+                Brush.radialGradient(listOf(sky.veil, Color.Transparent), center = center, radius = size.maxDimension * 0.75f),
+                radius = size.maxDimension * 0.75f,
+            )
+        },
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            Text(
+                if (target == null) "–" else "$shown",
+                style = MaterialTheme.typography.displayMedium.copy(shadow = Shadow(sky.textGlow, Offset.Zero, 40f)),
+                color = sky.ink,
+            )
+            if (target != null) Text("%", fontSize = 26.sp, color = sky.ink, modifier = Modifier.padding(start = 2.dp, top = 8.dp))
+        }
+        Text(
+            if (m.isToday) "Today’s score" else "${m.date.format(DOW)}’s score",
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = sky.ink2, modifier = Modifier.padding(top = 4.dp),
+        )
+        Text(
+            when {
+                m.score == null -> "Nothing due yet"
+                m.score >= 0.999 -> "A full day. Alhamdulillah."
+                m.excusedDay -> "Rest is part of the path."
+                m.score >= 0.75 -> "A strong day so far."
+                m.score >= 0.45 -> "A steady day."
+                else -> "Every amal grows a leaf."
+            },
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = sky.ink,
+            modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SkyPill(sky, Glyph.Flame, if (m.streak == 1) "1 day" else "${m.streak} days")
+            SkyPill(sky, Glyph.Leaf, "${m.done} of ${m.due}")
+            SkyPill(sky, Glyph.Star, "Level ${m.level}")
         }
     }
 }
 
+@Composable
+private fun SkyPill(sky: Sky, glyph: Glyph, text: String) {
+    Row(
+        Modifier.glass(PillShape, sky.glass, sky.line).padding(start = 8.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlyphIcon(glyph, size = 15.dp, color = sky.ink)
+        Text(text, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp), color = sky.ink)
+    }
+}
+
+/** The last 30 days, each with a little bar of its score. */
 @Composable
 private fun DateStrip(start: LocalDate, today: LocalDate, selected: LocalDate, cache: Map<LocalDate, DayScoreEntity>, onPick: (LocalDate) -> Unit) {
     val first = maxOf(start, today.minusDays(29))
@@ -213,133 +312,150 @@ private fun DateStrip(start: LocalDate, today: LocalDate, selected: LocalDate, c
     LaunchedEffect(days.size) { state.scrollToItem((days.size - 1).coerceAtLeast(0)) }
     LazyRow(
         state = state,
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         items(days, key = { it.toString() }) { d ->
             val on = d == selected
             val row = cache[d]
+            val shape = RoundedCornerShape(18.dp)
             Column(
                 Modifier
                     .width(48.dp)
-                    .then(if (on) Modifier.glassSelected(RoundedCornerShape(16.dp)) else Modifier.glass(RoundedCornerShape(16.dp)))
-                    .clickable { onPick(d) }
-                    .padding(vertical = 8.dp),
+                    .heightIn(min = 68.dp)
+                    .press(label = d.format(DAY_TITLE)) { onPick(d) }
+                    .then(if (on) Modifier.glass(shape) else Modifier)
+                    .then(if (d == today) Modifier.border(1.5.dp, AmalColors.accent, shape) else Modifier)
+                    .padding(top = 7.dp, bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(if (d == today) "Today" else d.format(STRIP_DOW), style = MaterialTheme.typography.labelSmall, color = AmalColors.TextSubtle, maxLines = 1)
+                Text(
+                    if (d == today) "Today" else d.format(STRIP_DOW), style = MaterialTheme.typography.labelSmall,
+                    color = if (on || d == today) AmalColors.ink else AmalColors.ink2, maxLines = 1,
+                )
                 Text(d.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(4.dp))
-                val dot = when {
-                    row?.excused == true -> AmalColors.SkyLight
-                    row?.score == null -> AmalColors.TextFaint.copy(alpha = 0.3f)
-                    row.score >= 0.8 -> AmalColors.Glow
-                    row.score >= 0.5 -> AmalColors.Gold
-                    else -> AmalColors.Error
+                Box(Modifier.padding(top = 3.dp).size(22.dp, 4.dp).clip(PillShape).background(AmalColors.line)) {
+                    val f = (row?.score ?: 0.0).toFloat().coerceIn(0f, 1f)
+                    if (f > 0f) Box(
+                        Modifier.fillMaxWidth(f).height(4.dp)
+                            .background(if (row?.excused == true) AmalColors.rest else AmalColors.accent),
+                    )
                 }
-                Box(Modifier.size(6.dp).clip(CircleShape).background(dot))
             }
         }
     }
 }
 
+/** One of the five salah: an orb in its well, the time and how it went. The next one glows. */
 @Composable
-private fun ScoreBlock(m: TodayModel) {
-    val mood = NafsMood.fromHealth(m.health.roundToInt())
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        NafsIsland(
-            mood = mood, modifier = Modifier.width(190.dp),
-            stage = GrowthStage.forLevel(m.level), resting = m.excusedDay, lantern = GrowthStage.forLevel(m.level).hasLantern,
-        )
-        Row(verticalAlignment = Alignment.Top) {
-            Text(pct(m.score), style = MaterialTheme.typography.displayMedium)
-            if (m.score != null) Text("%", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 6.dp))
-        }
-        Text(
-            when {
-                m.score == null -> "Nothing due yet"
-                m.score >= 0.999 -> "A full day. Alhamdulillah."
-                m.excusedDay -> "Rest is part of the path."
-                else -> "Every amal grows a leaf."
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = AmalColors.TextMuted,
-        )
-        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-            Stat("🔥", "${m.streak} days")
-            Stat("🍃", "${m.done} of ${m.due}")
-            Stat("⭐", "Level ${m.level}")
-        }
-    }
-}
-
-@Composable
-private fun Stat(icon: String, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(icon, style = MaterialTheme.typography.bodyMedium)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = AmalColors.TextSecondary)
-    }
-}
-
-@Composable
-private fun SalahTile(card: SalahCard, onClick: () -> Unit) {
+private fun SalahTile(card: SalahCard, glowing: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val logged = card.log?.tier != null
+    val shape = RoundedCornerShape(AmalRadii.Row)
+    val breathe = if (glowing) {
+        rememberInfiniteTransition(label = "next").animateFloat(
+            1f, 0.4f, infiniteRepeatable(tween(1600), RepeatMode.Reverse), label = "breathe",
+        ).value
+    } else 0f
     Column(
-        Modifier
-            .width(82.dp)
-            .then(if (card.now) Modifier.glassSelected(RoundedCornerShape(22.dp)) else Modifier.glass(RoundedCornerShape(22.dp)))
-            .clickable(onClickLabel = "Log ${card.prayer.displayName}", onClick = onClick)
-            .padding(vertical = 12.dp, horizontal = 4.dp),
+        modifier
+            .heightIn(min = 118.dp)
+            .press(label = "Log ${card.prayer.displayName}", onClick = onClick)
+            .then(if (glowing) Modifier.boxShadow(AmalColors.glow.copy(alpha = AmalColors.glow.alpha * breathe), 14.dp, AmalRadii.Row) else Modifier)
+            .glass(shape)
+            .then(if (glowing) Modifier.border(1.dp, AmalColors.accent, shape) else Modifier)
+            .padding(top = 10.dp, bottom = 9.dp, start = 2.dp, end = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AmalOrb(card.amal, size = 40.dp, showIcon = false, dim = card.excused)
-        Spacer(Modifier.height(8.dp))
-        Text(card.prayer.displayName, style = MaterialTheme.typography.labelMedium)
-        Text(card.adhan?.format(TIME) ?: "–", style = MaterialTheme.typography.labelSmall, color = AmalColors.TextSubtle)
-        Spacer(Modifier.height(6.dp))
-        Tag(
-            card.status,
-            color = when {
-                card.excused -> AmalColors.SkyLight
-                logged && card.good -> AmalColors.GlowText
-                logged -> AmalColors.GoldText
-                else -> AmalColors.TextMuted
-            },
+        OrbWell(card.amal.category, card.prayer, dim = card.excused)
+        Spacer(Modifier.height(5.dp))
+        BasicText(
+            card.prayer.displayName, maxLines = 1, autoSize = TextAutoSize.StepBased(10.sp, 14.sp),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, color = AmalColors.ink),
         )
+        Text(card.adhan?.format(TIME) ?: "–", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal), color = AmalColors.ink2)
+        val (fill, ink) = when {
+            card.excused -> AmalColors.restSoft to AmalColors.onRestSoft
+            glowing -> null to AmalColors.onAccent
+            logged && card.good -> AmalColors.accentSoft to AmalColors.onAccentSoft
+            logged -> AmalColors.warmSoft to AmalColors.onWarmSoft
+            else -> AmalColors.surface2 to AmalColors.ink2
+        }
+        Box(
+            Modifier
+                .padding(top = 5.dp, start = 2.dp, end = 2.dp)
+                .clip(PillShape)
+                .then(if (fill == null) Modifier.background(accentBrush()) else Modifier.background(fill))
+                .padding(horizontal = 7.dp, vertical = 2.dp),
+        ) {
+            BasicText(
+                card.status, maxLines = 1, autoSize = TextAutoSize.StepBased(9.sp, 12.sp),
+                style = MaterialTheme.typography.labelSmall.copy(color = ink, textAlign = TextAlign.Center),
+            )
+        }
     }
 }
 
+/** An amal on Today: its icon, name and note, and a tick or its count with a +1. */
 @Composable
-fun AmalRowView(row: AmalRow, onClick: () -> Unit) {
+fun AmalRowView(row: AmalRow, onPlusOne: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (row.done) Modifier.glassSelected() else Modifier.glass())
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .heightIn(min = 66.dp)
+            .press(scale = 0.985f, onClick = onClick)
+            .glass(RoundedCornerShape(AmalRadii.Row))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AmalOrb(row.amal, size = 36.dp, dim = row.excused && !row.done)
+        AmalTile(row.amal, dim = row.excused && !row.done)
         Column(Modifier.weight(1f)) {
-            Text(row.amal.name, style = MaterialTheme.typography.bodyLarge)
-            Text(row.subtitle, style = MaterialTheme.typography.bodySmall, color = if (row.excused) AmalColors.SkyLight else AmalColors.TextSubtle)
+            Text(
+                row.amal.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                color = if (row.done && row.valueText == null) AmalColors.ink2 else AmalColors.ink,
+            )
+            Text(row.subtitle, style = MaterialTheme.typography.bodySmall, color = if (row.excused) AmalColors.rest else AmalColors.ink2)
+            if (row.valueText != null) {
+                val target = if (row.isQuota) row.quotaTimes else row.amal.latest.target
+                MeterBar((row.log?.value ?: 0).toFloat() / target.coerceAtLeast(1), modifier = Modifier.padding(top = 6.dp), height = 6.dp)
+            }
         }
         if (row.valueText != null) {
-            Text(
-                row.valueText,
-                style = MaterialTheme.typography.labelMedium,
-                color = if (row.done) AmalColors.GlowText else AmalColors.SkyLight,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background((if (row.done) AmalColors.Glow else AmalColors.Sky).copy(alpha = 0.16f))
-                    .border(1.dp, (if (row.done) AmalColors.Glow else AmalColors.Sky).copy(alpha = 0.3f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            )
+            BumpText(row.valueText, row.log?.value ?: 0)
+            if (onPlusOne != null) {
+                Box(
+                    Modifier
+                        .size(46.dp)
+                        .press(label = "Add one to ${row.amal.name}", role = Role.Button, onClick = onPlusOne)
+                        .clip(RoundedCornerShape(AmalRadii.Tile))
+                        .background(AmalColors.accentSoft)
+                        .border(1.dp, AmalColors.glassLine, RoundedCornerShape(AmalRadii.Tile)),
+                    contentAlignment = Alignment.Center,
+                ) { Text("+1", style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), color = AmalColors.onAccentSoft) }
+            }
         } else {
             TickOrb(row.done)
         }
     }
+}
+
+/** A count that bumps up and flashes the accent when it changes. */
+@Composable
+private fun BumpText(text: String, value: Int) {
+    val k = remember { Animatable(0f) }
+    val last = remember { intArrayOf(value) }
+    LaunchedEffect(value) {
+        if (value != last[0]) {
+            k.animateTo(1f, tween(160))
+            k.animateTo(0f, tween(240))
+        }
+        last[0] = value
+    }
+    Text(
+        text, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+        color = androidx.compose.ui.graphics.lerp(AmalColors.ink2, AmalColors.accent, k.value), maxLines = 1,
+        modifier = Modifier.graphicsLayer { scaleX = 1f + 0.2f * k.value; scaleY = 1f + 0.2f * k.value },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

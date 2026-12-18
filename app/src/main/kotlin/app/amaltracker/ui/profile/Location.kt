@@ -39,6 +39,7 @@ import app.amaltracker.ui.common.GlyphIcon
 import app.amaltracker.ui.common.SecondaryButton
 import app.amaltracker.ui.common.SettingRow
 import app.amaltracker.ui.theme.AmalColors
+import app.amaltracker.ui.theme.AmalRadii
 import app.amaltracker.ui.theme.glass
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -92,15 +93,15 @@ fun LocationPicker(onPicked: (Place) -> Unit) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SecondaryButton("Use my location") {
+        SecondaryButton("Use my location", glyph = Glyph.Pin) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) fetch()
             else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
         }
-        status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle) }
+        status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2) }
         OutlinedTextField(
             value = query, onValueChange = { query = it }, singleLine = true,
             label = { Text("Or search a city") },
-            modifier = Modifier.fillMaxWidth(), colors = fieldColors(), shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth(), colors = fieldColors(), shape = RoundedCornerShape(AmalRadii.Field),
         )
         val matches = CITIES.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
         Column(
@@ -110,12 +111,12 @@ fun LocationPicker(onPicked: (Place) -> Unit) {
                 if (i > 0) Divider()
                 SettingRow(
                     c.name, c.country,
-                    leading = { GlyphIcon(Glyph.Pin, size = 18.dp, color = AmalColors.TextMuted) },
+                    leading = { GlyphIcon(Glyph.Pin, size = 18.dp, color = AmalColors.ink2) },
                     trailing = null,
                     onClick = { onPicked(Place(c.latitude, c.longitude, c.label)) },
                 )
             }
-            if (matches.isEmpty()) Text("No match", Modifier.padding(16.dp), color = AmalColors.TextSubtle)
+            if (matches.isEmpty()) Text("No match", Modifier.padding(16.dp), color = AmalColors.ink2)
         }
     }
 }

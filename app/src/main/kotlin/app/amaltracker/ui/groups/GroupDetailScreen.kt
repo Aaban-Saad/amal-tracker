@@ -4,7 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +37,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -58,7 +62,10 @@ import app.amaltracker.domain.SalahTier
 import app.amaltracker.domain.percent
 import app.amaltracker.ui.MainViewModel
 import app.amaltracker.ui.amals.fieldColors
-import app.amaltracker.ui.common.AmalOrb
+import app.amaltracker.ui.common.AmalTile
+import app.amaltracker.ui.common.Avatar
+import app.amaltracker.ui.common.StepCircle
+import app.amaltracker.ui.common.Tone
 import app.amaltracker.ui.common.Chip
 import app.amaltracker.ui.common.Divider
 import app.amaltracker.ui.common.GlassCard
@@ -75,7 +82,11 @@ import app.amaltracker.ui.common.Tag
 import app.amaltracker.ui.common.ToggleRow
 import app.amaltracker.ui.nafs.NafsIsland
 import app.amaltracker.ui.theme.AmalColors
+import app.amaltracker.ui.theme.AmalRadii
+import app.amaltracker.ui.theme.AmalSpacing
 import app.amaltracker.ui.theme.glass
+import app.amaltracker.ui.theme.glassSelected
+import app.amaltracker.ui.theme.press
 import app.amaltracker.ui.today.AmalSheet
 import app.amaltracker.ui.today.pct
 import java.time.DayOfWeek
@@ -108,18 +119,18 @@ fun GroupDetailScreen(
 
     Column {
         ScreenHeader(g?.group?.name ?: "Group", onBack = onBack) {
-            if (g?.isAdmin == true) RoundIconButton(Glyph.Edit, "Group settings", size = 40.dp) { settings = true }
+            if (g?.isAdmin == true) RoundIconButton(Glyph.Edit, "Group settings", size = 44.dp) { settings = true }
         }
         if (g == null) {
             Text(
-                "You're no longer in this group.", style = MaterialTheme.typography.bodyMedium, color = AmalColors.TextMuted,
+                "You're no longer in this group.", style = MaterialTheme.typography.bodyMedium, color = AmalColors.ink2,
                 modifier = Modifier.padding(20.dp),
             )
             return@Column
         }
-        Segmented(Section.entries, section, { it.label }, Modifier.padding(horizontal = 20.dp)) { section = it }
+        Segmented(Section.entries, section, { it.label }, Modifier.padding(horizontal = AmalSpacing.screen)) { section = it }
         Column(
-            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 32.dp),
+            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = AmalSpacing.screen).padding(top = 14.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             when (section) {
@@ -148,11 +159,11 @@ private fun Board(vm: MainViewModel, g: GroupView) {
             BoardPeriod.MONTH -> "This month so far."
             BoardPeriod.ALL -> "Since the group began, or since each person joined."
         },
-        style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+        style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
     )
     val list = rows
     if (list == null) {
-        Text("Scoring…", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextMuted)
+        Text("Scoring…", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
         return
     }
     if (g.set.isEmpty()) InfoCard(Glyph.Tree, "No amals yet", "The group scores only its own amal set. Add some under Amals.")
@@ -163,12 +174,13 @@ private fun Board(vm: MainViewModel, g: GroupView) {
 private fun BoardRowView(rank: Int, r: BoardRow) {
     val m = r.member
     val res = r.result
+    val shape = RoundedCornerShape(AmalRadii.Row)
     Row(
-        Modifier.fillMaxWidth().glass().padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().then(if (m.isMe) Modifier.glassSelected(shape) else Modifier.glass(shape)).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("$rank", style = MaterialTheme.typography.titleMedium, color = if (rank == 1) AmalColors.GoldText else AmalColors.TextMuted, modifier = Modifier.width(18.dp))
+        RankBadge(rank)
         val stage = GrowthStage.forLevel(Levels.levelFor(res.xp))
         NafsIsland(
             NafsMood.fromHealth(res.health.roundToInt()), Modifier.width(46.dp),
@@ -177,14 +189,32 @@ private fun BoardRowView(rank: Int, r: BoardRow) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(m.name + if (m.isMe) " (you)" else "", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-                if (res.excusedToday) Tag("Excused", AmalColors.SkyLight)
+                if (res.excusedToday) Tag("Excused", Tone.Rest)
             }
-            Text(
-                if (m.scoreOnly) "🔥 ${res.streak} days" else "🔥 ${res.streak} days · ${res.done} done",
-                style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                GlyphIcon(Glyph.Flame, size = 14.dp, color = AmalColors.warm, stroke = 2.2f)
+                Text(
+                    if (m.scoreOnly) "${res.streak} days" else "${res.streak} days · ${res.done} done",
+                    style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
+                )
+            }
         }
-        Text(pct(res.score) + if (res.score != null) "%" else "", style = MaterialTheme.typography.titleLarge)
+        Text(
+            pct(res.score) + if (res.score != null) "%" else "",
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+            color = if (rank == 1) AmalColors.warm else AmalColors.ink,
+        )
+    }
+}
+
+/** The place on the board: a gold medal for first, a soft disc for the rest. */
+@Composable
+private fun RankBadge(rank: Int) {
+    Box(
+        Modifier.size(28.dp).clip(CircleShape).background(if (rank == 1) AmalColors.warmSoft else AmalColors.surface2),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("$rank", style = MaterialTheme.typography.labelMedium, color = if (rank == 1) AmalColors.onWarmSoft else AmalColors.ink2)
     }
 }
 
@@ -194,22 +224,24 @@ private fun BoardRowView(rank: Int, r: BoardRow) {
 private fun Feed(vm: MainViewModel, g: GroupView) {
     val version by vm.groups.dataVersion.collectAsStateWithLifecycle(null)
     val cards by produceState<List<FeedCard>?>(null, g.id, version) { value = vm.groups.feed(g.id) }
-    val list = cards ?: return Text("Loading…", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextMuted)
+    val list = cards ?: return Text("Loading…", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
     if (list.isEmpty()) {
         InfoCard(Glyph.Sun, "Nothing this week yet", "Ticks of the group's amals show here as people log them. Members who share only their score don't appear.")
     }
     list.forEach { c ->
         GlassCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Avatar(c.member.name, 34.dp, highlight = c.member.isMe)
                 Text(c.member.name + if (c.member.isMe) " (you)" else "", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                Text(c.at.format(FEED_TIME), style = MaterialTheme.typography.labelSmall, color = AmalColors.TextSubtle)
+                Text(c.at.format(FEED_TIME), style = MaterialTheme.typography.labelSmall, color = AmalColors.ink2)
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             c.items.forEach { item ->
-                Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlyphIcon(Glyph.Check, size = 16.dp, color = AmalColors.accent, stroke = 2.4f)
                     Text(item.amalName, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    if (item.late) Tag("logged later", AmalColors.GoldText)
-                    Text(item.result, style = MaterialTheme.typography.bodyMedium, color = AmalColors.GlowText)
+                    if (item.late) Tag("logged later", Tone.Warm)
+                    Text(item.result, style = MaterialTheme.typography.bodyMedium, color = AmalColors.accent)
                 }
             }
         }
@@ -224,7 +256,7 @@ private fun Amals(s: Snapshot, vm: MainViewModel, g: GroupView, onNewAmal: () ->
     var selected by remember { mutableStateOf<String?>(null) }
     Text(
         "The group scores these, with its own weights. They show on every member's Today; one tick counts everywhere.",
-        style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+        style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
     )
     if (g.set.isEmpty()) InfoCard(Glyph.Plus, "No amals yet", if (g.isAdmin) "Add built-ins, your own amals, or make new ones for the group." else "An admin adds the group's amals.")
     if (g.set.isNotEmpty()) GlassCard(padding = 0.dp) {
@@ -232,27 +264,28 @@ private fun Amals(s: Snapshot, vm: MainViewModel, g: GroupView, onNewAmal: () ->
             val a = s.amal(e.templateId)
             if (i > 0) Divider()
             Row(
-                Modifier.fillMaxWidth().clickable(enabled = g.isAdmin) { selected = e.templateId }.padding(horizontal = 14.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().press(enabled = g.isAdmin, scale = 0.985f) { selected = e.templateId }.padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (a != null) AmalOrb(a, size = 34.dp, showIcon = a.prayer == null)
+                if (a != null) AmalTile(a, size = 40.dp)
                 Column(Modifier.weight(1f)) {
                     Text(a?.name ?: "Syncing…", style = MaterialTheme.typography.bodyLarge)
                     val weight = e.weightOverride ?: a?.latest?.weight
                     val required = e.required ?: a?.latest?.required ?: true
                     Text(
                         listOfNotNull(a?.category?.displayName, weight?.let { "weight $it" }, if (required) null else "optional").joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+                        style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                     )
                 }
-                if (a?.isGroupOwned == true) Tag("Group's own", AmalColors.SkyLight)
+                if (a?.isGroupOwned == true) Tag("Group's own", Tone.Rest)
+                if (g.isAdmin) GlyphIcon(Glyph.Chevron, size = 16.dp, color = AmalColors.ink3)
             }
         }
     }
     if (g.isAdmin) {
         Spacer(Modifier.height(4.dp))
-        PrimaryButton("Add an amal") { adding = true }
+        PrimaryButton("Add an amal", glyph = Glyph.Plus) { adding = true }
     }
     if (adding) AddSheet(s, vm, g, onNew = { adding = false; onNewAmal() }) { adding = false }
     selected?.let { tid ->
@@ -270,7 +303,7 @@ private fun AddSheet(s: Snapshot, vm: MainViewModel, g: GroupView, onNew: () -> 
     AmalSheet(onDismiss) {
         Text("Add to ${g.group.name}", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(12.dp))
-        SecondaryButton("Make a new amal for the group", onClick = onNew)
+        SecondaryButton("Make a new amal for the group", glyph = Glyph.Plus, onClick = onNew)
         SectionTitle("Built in and your own")
         GlassCard(padding = 0.dp) {
             choices.forEachIndexed { i, a ->
@@ -287,13 +320,13 @@ private fun AddSheet(s: Snapshot, vm: MainViewModel, g: GroupView, onNew: () -> 
 @Composable
 private fun AmalLine(a: AmalInfo, note: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().press(scale = 0.985f, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AmalOrb(a, size = 30.dp, showIcon = a.prayer == null)
+        AmalTile(a, size = 38.dp)
         Text(a.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Text(note, style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+        Text(note, style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
     }
 }
 
@@ -313,7 +346,7 @@ private fun EntrySheet(
     var confirmRemove by remember { mutableStateOf(false) }
     AmalSheet(onDismiss) {
         Text(a?.name ?: "Amal", style = MaterialTheme.typography.titleLarge)
-        Text("For this group only. Changes apply to every week, past ones too.", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+        Text("For this group only. Changes apply to every week, past ones too.", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
         Spacer(Modifier.height(12.dp))
         Stepper("Weight", weight, 1, 20) { weight = it }
         Spacer(Modifier.height(8.dp))
@@ -332,7 +365,7 @@ private fun EntrySheet(
             SecondaryButton("Edit name, goal or repeat", onClick = onEdit)
             Spacer(Modifier.height(8.dp))
         }
-        SecondaryButton("Archive from the group", color = AmalColors.Error) { confirmRemove = true }
+        SecondaryButton("Archive from the group", color = AmalColors.error) { confirmRemove = true }
     }
     if (confirmRemove) {
         Confirm(
@@ -360,12 +393,12 @@ private fun Members(vm: MainViewModel, g: GroupView, onLeft: () -> Unit) {
     val link = GroupRepository.LINK + code
 
     GlassCard {
-        Text("Invite code", style = MaterialTheme.typography.labelMedium, color = AmalColors.TextMuted)
-        Text(code, style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Monospace), color = AmalColors.GlowText)
-        Text("Anyone with the code or link can join.", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+        Text("Invite code", style = MaterialTheme.typography.labelMedium, color = AmalColors.ink2)
+        Text(code, style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Monospace, letterSpacing = 3.sp), color = AmalColors.accent)
+        Text("Anyone with the code or link can join.", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("Share link", false) { share(context, g.group.name, link, code) }
+            Chip("Share link", false, glyph = Glyph.Share) { share(context, g.group.name, link, code) }
             Chip("Copy", false) {
                 (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Invite", link))
                 vm.toast("Link copied")
@@ -380,28 +413,26 @@ private fun Members(vm: MainViewModel, g: GroupView, onLeft: () -> Unit) {
             if (i > 0) Divider()
             val manageable = !m.isMe && (g.isOwner || (g.isAdmin && m.role == "member"))
             Row(
-                Modifier.fillMaxWidth().clickable(enabled = manageable) { selected = m }.padding(horizontal = 14.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().press(enabled = manageable, scale = 0.985f) { selected = m }.padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(Modifier.size(34.dp).glass(CircleShape), contentAlignment = Alignment.Center) {
-                    Text(m.name.take(1).uppercase(), style = MaterialTheme.typography.titleSmall)
-                }
+                Avatar(m.name, 38.dp, highlight = m.isMe)
                 Column(Modifier.weight(1f)) {
                     Text(m.name + if (m.isMe) " (you)" else "", style = MaterialTheme.typography.bodyLarge)
-                    if (m.scoreOnly) Text("Shares only their score", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+                    if (m.scoreOnly) Text("Shares only their score", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
                 }
-                if (m.role != "member") Tag(m.role.replaceFirstChar { it.uppercase() }, AmalColors.GoldText)
-                if (manageable) GlyphIcon(Glyph.Chevron, size = 16.dp, color = AmalColors.TextFaint)
+                if (m.role != "member") Tag(m.role.replaceFirstChar { it.uppercase() }, Tone.Warm)
+                if (manageable) GlyphIcon(Glyph.Chevron, size = 16.dp, color = AmalColors.ink3)
             }
         }
     }
     Spacer(Modifier.height(8.dp))
     if (g.isOwner) {
-        SecondaryButton("Delete group", color = AmalColors.Error) { deleting = true }
-        Text("To leave, hand the group to someone else first: tap a member.", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+        SecondaryButton("Delete group", color = AmalColors.error) { deleting = true }
+        Text("To leave, hand the group to someone else first: tap a member.", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
     } else {
-        SecondaryButton("Leave group", color = AmalColors.Error) { leaving = true }
+        SecondaryButton("Leave group", color = AmalColors.error) { leaving = true }
     }
 
     selected?.let { m -> MemberSheet(vm, g, m) { selected = null } }
@@ -438,7 +469,7 @@ private fun MemberSheet(vm: MainViewModel, g: GroupView, m: MemberView, onDismis
     var removing by remember { mutableStateOf(false) }
     AmalSheet(onDismiss) {
         Text(m.name, style = MaterialTheme.typography.titleLarge)
-        Text(m.role.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+        Text(m.role.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
         Spacer(Modifier.height(14.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (g.isOwner) {
@@ -449,9 +480,9 @@ private fun MemberSheet(vm: MainViewModel, g: GroupView, m: MemberView, onDismis
                 }
                 SecondaryButton("Hand the group to ${m.name}") { transferring = true }
             }
-            SecondaryButton("Remove from group", color = AmalColors.Error) { removing = true }
+            SecondaryButton("Remove from group", color = AmalColors.error) { removing = true }
         }
-        Text("Admins manage the amal set and members. Only the owner changes roles or deletes the group.", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle, modifier = Modifier.padding(top = 10.dp))
+        Text("Admins manage the amal set and members. Only the owner changes roles or deletes the group.", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 10.dp))
     }
     if (transferring) {
         Confirm("Hand the group to ${m.name}?", "They become the owner and you become an admin.", "Hand over", onDismiss = { transferring = false }) {
@@ -481,7 +512,7 @@ private fun SettingsSheet(vm: MainViewModel, g: GroupView, onDismiss: () -> Unit
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             name, { name = it.take(60) }, label = { Text("Name") }, singleLine = true,
-            colors = fieldColors(), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
+            colors = fieldColors(), shape = RoundedCornerShape(AmalRadii.Field), modifier = Modifier.fillMaxWidth(),
         )
         SectionTitle("Week starts on")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -500,7 +531,7 @@ private fun SettingsSheet(vm: MainViewModel, g: GroupView, onDismiss: () -> Unit
                 Spacer(Modifier.height(6.dp))
             }
         }
-        Text("The best tier is always 100%. Changes rescore every week.", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+        Text("The best tier is always 100%. Changes rescore every week.", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
         Spacer(Modifier.height(12.dp))
         PrimaryButton("Save", enabled = name.isNotBlank()) {
             val t = tiers.toMap()
@@ -516,15 +547,15 @@ private fun SalahTier.label(scale: SalahProfile) = (if (scale == SalahProfile.MO
 
 @Composable
 private fun Stepper(label: String, value: Int, min: Int, max: Int, step: Int = 1, onChange: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().glass().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(AmalRadii.Option)).background(AmalColors.surface2.copy(alpha = 0.5f))
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Box(Modifier.size(34.dp).glass(CircleShape).clickable { onChange((value - step).coerceAtLeast(min)) }, contentAlignment = Alignment.Center) {
-            GlyphIcon(Glyph.Minus, size = 16.dp)
-        }
-        Text("$value", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 14.dp))
-        Box(Modifier.size(34.dp).glass(CircleShape).clickable { onChange((value + step).coerceAtMost(max)) }, contentAlignment = Alignment.Center) {
-            GlyphIcon(Glyph.Plus, size = 16.dp)
-        }
+        StepCircle(Glyph.Minus, "Less $label", enabled = value > min) { onChange((value - step).coerceAtLeast(min)) }
+        Text("$value", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(56.dp), textAlign = TextAlign.Center)
+        StepCircle(Glyph.Plus, "More $label", enabled = value < max) { onChange((value + step).coerceAtMost(max)) }
     }
 }
 
@@ -532,10 +563,11 @@ private fun Stepper(label: String, value: Int, min: Int, max: Int, step: Int = 1
 private fun Confirm(title: String, body: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = AmalColors.NightRaised,
+        containerColor = AmalColors.surface,
+        shape = RoundedCornerShape(AmalRadii.Sheet),
         title = { Text(title) },
-        text = { Text(body) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(action, color = AmalColors.Error) } },
+        text = { Text(body, color = AmalColors.ink2) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(action, color = AmalColors.error) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

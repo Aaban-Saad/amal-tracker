@@ -5,100 +5,66 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.amaltracker.ui.theme.AmalColors
-import kotlin.math.cos
-import kotlin.math.sin
 
-/** Line icons drawn in a 24 x 24 box, like the prototype's, so no icon library is needed. */
-enum class Glyph { Sun, People, Tree, Bars, Person, Plus, Back, Chevron, Check, Calendar, Close, Moon, Lock, Pin, Minus, Edit }
+private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0"
+
+/** Line icons of the UI template, as SVG paths in a 24 x 24 box, so no icon library is needed. */
+enum class Glyph(val d: String) {
+    Sun(circle(12f, 12f, 4f) + "M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"),
+    People("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" + circle(9f, 7f, 4f) + "M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"),
+    Tree("M12 22v-7M8 15h8a4 4 0 0 0 1-7.9A5 5 0 0 0 7.1 7 4 4 0 0 0 8 15z"),
+    Bars("M3 3v18h18M18 17V9M13 17V5M8 17v-3"),
+    Person(circle(12f, 8f, 4f) + "M20 21a8 8 0 0 0-16 0"),
+    Plus("M12 5v14M5 12h14"),
+    Minus("M5 12h14"),
+    Back("m15 18-6-6 6-6"),
+    Chevron("m9 18 6-6-6-6"),
+    Check("M20 6 9 17l-5-5"),
+    Close("M18 6 6 18M6 6l12 12"),
+    Calendar("M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18"),
+    Moon("M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"),
+    Lock("M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4"),
+    Pin("M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" + circle(12f, 10f, 3f)),
+    Edit("M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"),
+    Flame("M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"),
+    Leaf("M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10ZM2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"),
+    Star("M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"),
+    Info(circle(12f, 12f, 10f) + "M12 16v-4M12 8h.01"),
+    Book("M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"),
+    Sparkle("M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"),
+    Heart("M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"),
+    Share(circle(18f, 5f, 3f) + circle(6f, 12f, 3f) + circle(18f, 19f, 3f) + "M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"),
+    Clock(circle(12f, 12f, 10f) + "M12 6v6l4 2"),
+    Mosque("M4 21V12a8 8 0 0 1 16 0v9zM9 21v-4a3 3 0 0 1 6 0v4M12 4V1"),
+    Logout("M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5M21 12H9"),
+    List("M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"),
+    Trophy("M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"),
+    Cloud("M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"),
+    Bell("M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"),
+    Hand("M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"),
+    Battery("M4 7h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM22 11v2"),
+    Download("M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4m4-5 5 5 5-5M12 15V3"),
+    ;
+
+    internal val path: Path by lazy { PathParser().parsePathString(d).toPath() }
+}
 
 @Composable
-fun GlyphIcon(glyph: Glyph, modifier: Modifier = Modifier, size: Dp = 22.dp, color: Color = AmalColors.TextPrimary, stroke: Float = 1.8f) {
+fun GlyphIcon(glyph: Glyph, modifier: Modifier = Modifier, size: Dp = 22.dp, color: Color = AmalColors.ink, stroke: Float = 1.9f) {
     Canvas(modifier.size(size)) {
         val k = this.size.width / 24f
-        val st = Stroke(width = stroke * k * 1.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        fun p(x: Float, y: Float) = Offset(x * k, y * k)
-        fun line(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(color, p(x1, y1), p(x2, y2), st.width, StrokeCap.Round)
-        fun path(block: Path.() -> Unit) = drawPath(Path().apply(block), color, style = st)
-        when (glyph) {
-            Glyph.Sun -> {
-                drawCircle(color, 4.2f * k, p(12f, 12f), style = st)
-                for (i in 0 until 8) {
-                    val a = Math.toRadians(i * 45.0)
-                    line(12 + 7f * cos(a).toFloat(), 12 + 7f * sin(a).toFloat(), 12 + 9.5f * cos(a).toFloat(), 12 + 9.5f * sin(a).toFloat())
-                }
-            }
-            Glyph.People -> {
-                drawCircle(color, 3.3f * k, p(9f, 8.5f), style = st)
-                drawCircle(color, 2.6f * k, p(16.5f, 9.5f), style = st)
-                path { moveTo(3f * k, 19.5f * k); cubicTo(3.5f * k, 15f * k, 6f * k, 13.5f * k, 9f * k, 13.5f * k); cubicTo(12f * k, 13.5f * k, 14.5f * k, 15f * k, 15f * k, 19.5f * k) }
-                path { moveTo(15.5f * k, 14f * k); cubicTo(18f * k, 14f * k, 20.5f * k, 15.5f * k, 21f * k, 19f * k) }
-            }
-            Glyph.Tree -> {
-                path {
-                    moveTo(12f * k, 3f * k)
-                    cubicTo(16.5f * k, 3f * k, 19f * k, 6.5f * k, 18f * k, 10f * k)
-                    cubicTo(19.5f * k, 13.5f * k, 16f * k, 16f * k, 12f * k, 15f * k)
-                    cubicTo(8f * k, 16f * k, 4.5f * k, 13.5f * k, 6f * k, 10f * k)
-                    cubicTo(5f * k, 6.5f * k, 7.5f * k, 3f * k, 12f * k, 3f * k)
-                    close()
-                }
-                line(12f, 11f, 12f, 21f)
-                line(8f, 21f, 16f, 21f)
-            }
-            Glyph.Bars -> {
-                line(5f, 20f, 5f, 13f); line(10f, 20f, 10f, 6f); line(15f, 20f, 15f, 10f); line(20f, 20f, 20f, 4f)
-            }
-            Glyph.Person -> {
-                drawCircle(color, 4f * k, p(12f, 8f), style = st)
-                path { moveTo(4.5f * k, 20.5f * k); cubicTo(5f * k, 16f * k, 8f * k, 14f * k, 12f * k, 14f * k); cubicTo(16f * k, 14f * k, 19f * k, 16f * k, 19.5f * k, 20.5f * k) }
-            }
-            Glyph.Plus -> { line(12f, 5f, 12f, 19f); line(5f, 12f, 19f, 12f) }
-            Glyph.Minus -> line(5f, 12f, 19f, 12f)
-            Glyph.Back -> path { moveTo(15f * k, 5f * k); lineTo(8f * k, 12f * k); lineTo(15f * k, 19f * k) }
-            Glyph.Chevron -> path { moveTo(9f * k, 5f * k); lineTo(16f * k, 12f * k); lineTo(9f * k, 19f * k) }
-            Glyph.Check -> path { moveTo(5f * k, 12.5f * k); lineTo(10f * k, 17.5f * k); lineTo(19f * k, 7f * k) }
-            Glyph.Close -> { line(6f, 6f, 18f, 18f); line(18f, 6f, 6f, 18f) }
-            Glyph.Calendar -> {
-                drawRoundRect(color, p(3.5f, 5f), Size(17f * k, 15.5f * k), androidx.compose.ui.geometry.CornerRadius(3f * k), style = st)
-                line(3.5f, 10f, 20.5f, 10f); line(8f, 3f, 8f, 7f); line(16f, 3f, 16f, 7f)
-            }
-            Glyph.Moon -> path {
-                moveTo(19f * k, 14.5f * k)
-                cubicTo(15f * k, 16f * k, 9f * k, 13f * k, 9.5f * k, 6.5f * k)
-                cubicTo(9.6f * k, 5.5f * k, 9.8f * k, 4.7f * k, 10.2f * k, 4f * k)
-                cubicTo(5.5f * k, 5f * k, 3f * k, 9.5f * k, 4.2f * k, 14f * k)
-                cubicTo(5.5f * k, 19f * k, 11f * k, 21.5f * k, 15.5f * k, 19f * k)
-                cubicTo(17f * k, 18f * k, 18.3f * k, 16.5f * k, 19f * k, 14.5f * k)
-                close()
-            }
-            Glyph.Lock -> {
-                drawRoundRect(color, p(5f, 10.5f), Size(14f * k, 10f * k), androidx.compose.ui.geometry.CornerRadius(2.5f * k), style = st)
-                path { moveTo(8f * k, 10.5f * k); lineTo(8f * k, 7.5f * k); cubicTo(8f * k, 2.5f * k, 16f * k, 2.5f * k, 16f * k, 7.5f * k); lineTo(16f * k, 10.5f * k) }
-            }
-            Glyph.Pin -> {
-                path {
-                    moveTo(12f * k, 21f * k)
-                    cubicTo(7f * k, 15.5f * k, 5f * k, 12.5f * k, 5f * k, 9.5f * k)
-                    cubicTo(5f * k, 5.5f * k, 8f * k, 3f * k, 12f * k, 3f * k)
-                    cubicTo(16f * k, 3f * k, 19f * k, 5.5f * k, 19f * k, 9.5f * k)
-                    cubicTo(19f * k, 12.5f * k, 17f * k, 15.5f * k, 12f * k, 21f * k)
-                    close()
-                }
-                drawCircle(color, 2.4f * k, p(12f, 9.5f), style = st)
-            }
-            Glyph.Edit -> path {
-                moveTo(4f * k, 20f * k); lineTo(4.5f * k, 16f * k); lineTo(15.5f * k, 5f * k); lineTo(19f * k, 8.5f * k)
-                lineTo(8f * k, 19.5f * k); close()
-            }
+        scale(k, k, pivot = Offset.Zero) {
+            drawPath(glyph.path, color, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }

@@ -48,7 +48,9 @@ import app.amaltracker.domain.ScaleReason
 import app.amaltracker.domain.TrackingType
 import app.amaltracker.domain.percent
 import app.amaltracker.ui.MainViewModel
-import app.amaltracker.ui.common.AmalOrb
+import app.amaltracker.ui.common.AmalTile
+import app.amaltracker.ui.common.MeterBar
+import app.amaltracker.ui.common.OrbWell
 import app.amaltracker.ui.common.Chip
 import app.amaltracker.ui.common.Glyph
 import app.amaltracker.ui.common.GlyphIcon
@@ -57,7 +59,21 @@ import app.amaltracker.ui.common.SecondaryButton
 import app.amaltracker.ui.common.Segmented
 import app.amaltracker.ui.common.ToggleRow
 import app.amaltracker.ui.theme.AmalColors
+import app.amaltracker.ui.theme.AmalRadii
+import app.amaltracker.ui.theme.PillShape
+import app.amaltracker.ui.theme.accentBrush
+import app.amaltracker.ui.theme.boxShadow
 import app.amaltracker.ui.theme.glass
+import app.amaltracker.ui.theme.press
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -65,15 +81,33 @@ import java.time.LocalTime
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AmalSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = AmalColors.SheetSurface,
-        scrimColor = AmalColors.Scrim,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        sheetState = state,
+        containerColor = AmalColors.surface,
+        scrimColor = Color(0x8C03040E),
+        shape = RoundedCornerShape(topStart = AmalRadii.Sheet, topEnd = AmalRadii.Sheet),
+        dragHandle = {
+            // The handle, and a close button at the top right as in the template.
+            Box(Modifier.fillMaxWidth().padding(top = 10.dp, end = 14.dp)) {
+                Box(Modifier.align(Alignment.TopCenter).size(40.dp, 5.dp).clip(PillShape).background(AmalColors.ink3.copy(alpha = 0.6f)))
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .size(44.dp)
+                        .press(label = "Close", role = Role.Button) { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } }
+                        .glass(CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { GlyphIcon(Glyph.Close, size = 20.dp, color = AmalColors.ink2, stroke = 2.2f) }
+            }
+        },
     ) {
         Column(
             Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(AmalColors.surface, AmalColors.bg2)))
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
@@ -142,14 +176,14 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
     val overrides = card.amal.latest.tiers
 
     AmalSheet(onDismiss) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            AmalOrb(card.amal, size = 44.dp, showIcon = false)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OrbWell(card.amal.category, card.prayer, size = 56.dp)
             Column {
                 Text(prayer.displayName, style = MaterialTheme.typography.titleLarge)
                 Text(
                     times?.let { "Adhan ${it.start(prayer).format(TIME_AMPM)} · ends ${it.end(prayer).format(TIME_AMPM)}" }
                         ?: "Set your location in Profile for prayer times",
-                    style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+                    style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                 )
             }
         }
@@ -157,12 +191,17 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
 
         // When it was prayed
         Row(
-            Modifier.fillMaxWidth().glass().clickable { pickTime = true }.padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().press(scale = 0.985f) { pickTime = true }.clip(RoundedCornerShape(AmalRadii.Option))
+                .background(AmalColors.surface2).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Prayed at", style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
-                Text(prayedAt.format(TIME_AMPM), style = MaterialTheme.typography.titleMedium)
+                Text("Prayed at", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
+                Text(
+                    prayedAt.format(TIME_AMPM), style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(12.dp)).background(AmalColors.surface)
+                        .border(1.dp, AmalColors.line, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+                )
             }
             Text(
                 when (timing) {
@@ -174,24 +213,24 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
                     null -> ""
                 },
                 style = MaterialTheme.typography.labelMedium,
-                color = if (timing == SalahTiming.QADA || timing == SalahTiming.BEFORE_TIME) AmalColors.GoldText else AmalColors.GlowText,
+                color = if (timing == SalahTiming.QADA || timing == SalahTiming.BEFORE_TIME) AmalColors.warm else AmalColors.onAccentSoft,
             )
             Spacer(Modifier.size(10.dp))
-            GlyphIcon(Glyph.Edit, size = 18.dp, color = AmalColors.TextMuted)
+            GlyphIcon(Glyph.Edit, size = 18.dp, color = AmalColors.ink2)
         }
         Spacer(Modifier.height(8.dp))
-        Column(Modifier.glass()) {
+        Column(Modifier.clip(RoundedCornerShape(AmalRadii.Banner)).background(AmalColors.surface2)) {
             ToggleRow("With the sunnah prayers", null, sunnah) { sunnah = it }
         }
 
         Spacer(Modifier.height(16.dp))
-        Text("Scale", style = MaterialTheme.typography.labelMedium, color = AmalColors.TextMuted)
+        Text("Scale", style = MaterialTheme.typography.labelMedium, color = AmalColors.ink2)
         Spacer(Modifier.height(6.dp))
         Segmented(SalahProfile.entries, scale, { scaleLabel(it) + if (it == s.scale) " (yours)" else "" }) { scale = it }
         if (scale != s.scale) {
             Text(
                 "Using the ${scaleLabel(scale).lowercase()} scale for this prayer needs a reason. Your groups will see a small marker.",
-                style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle, modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 8.dp),
             )
             FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ScaleReason.entries.forEach { r -> Chip(r.label, reason == r) { reason = r } }
@@ -202,38 +241,42 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
         if (timing == SalahTiming.BEFORE_TIME) {
             Text(
                 "That time is before ${prayer.displayName} begins. Change the time, or mark it missed.",
-                style = MaterialTheme.typography.bodySmall, color = AmalColors.GoldText, modifier = Modifier.padding(bottom = 8.dp),
+                style = MaterialTheme.typography.bodySmall, color = AmalColors.warm, modifier = Modifier.padding(bottom = 8.dp),
             )
         } else if (timing != null && scale == SalahProfile.HOME) {
             Text(
                 "Suggested from the time: ${tierTitle(best ?: SalahTier.MISSED, scale)}. You can pick a lower tier, not a higher one.",
-                style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle, modifier = Modifier.padding(bottom = 8.dp),
+                style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(bottom = 8.dp),
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SalahTier.forProfile(scale).forEach { t ->
                 val enabled = t in allowed
                 val on = t == tier
+                val shape = RoundedCornerShape(AmalRadii.Option)
+                val ring by animateDpAsState(if (on) 7.dp else 2.dp, tween(200), label = "radio")
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .alpha(if (enabled) 1f else 0.35f)
-                        .then(if (on) Modifier.background(AmalColors.Glow.copy(alpha = 0.14f), RoundedCornerShape(18.dp)).border(1.dp, AmalColors.Glow.copy(alpha = 0.5f), RoundedCornerShape(18.dp)) else Modifier.glass(RoundedCornerShape(18.dp)))
-                        .clip(RoundedCornerShape(18.dp))
-                        .clickable(enabled = enabled) { tier = t }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .heightIn(min = 58.dp)
+                        .alpha(if (enabled) 1f else 0.55f)
+                        .press(enabled, role = Role.RadioButton, scale = 0.985f) { tier = t }
+                        .clip(shape)
+                        .background(if (on) AmalColors.accentSoft else AmalColors.surface2)
+                        .border(1.5.dp, if (on) AmalColors.accent else Color.Transparent, shape)
+                        .padding(horizontal = 14.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Box(
-                        Modifier.size(18.dp).clip(CircleShape)
-                            .then(if (on) Modifier.background(AmalColors.Glow) else Modifier.border(2.dp, AmalColors.TextMuted, CircleShape)),
-                    )
+                    Box(Modifier.size(22.dp).border(ring, if (on) AmalColors.accent else AmalColors.ink3, CircleShape))
                     Column(Modifier.weight(1f)) {
-                        Text(tierTitle(t, scale), style = MaterialTheme.typography.labelLarge)
-                        Text(tierDescription(t, scale), style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle)
+                        Text(tierTitle(t, scale), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
+                        Text(
+                            if (enabled) tierDescription(t, scale) else "Not available for the time you prayed",
+                            style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
+                        )
                     }
-                    Text("${t.percent(scale, overrides) ?: 0}%", style = MaterialTheme.typography.labelLarge, color = AmalColors.TextSecondary)
+                    Text("${t.percent(scale, overrides) ?: 0}%", style = MaterialTheme.typography.labelLarge, color = AmalColors.ink2)
                 }
             }
         }
@@ -251,7 +294,7 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
         }
         if (log != null) {
             Spacer(Modifier.height(8.dp))
-            SecondaryButton("Clear this log", color = AmalColors.TextMuted) {
+            SecondaryButton("Clear this log", color = AmalColors.ink2) {
                 val id = card.amal.id
                 vm.act { clear(id, date) }
                 onDismiss()
@@ -263,7 +306,7 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
         val state = rememberTimePickerState(prayedAt.hour, prayedAt.minute, is24Hour = false)
         AlertDialog(
             onDismissRequest = { pickTime = false },
-            containerColor = AmalColors.NightRaised,
+            containerColor = AmalColors.surface,
             confirmButton = {
                 TextButton(onClick = {
                     val t = LocalTime.of(state.hour, state.minute)
@@ -297,25 +340,30 @@ fun CountSheet(row: AmalRow, date: LocalDate, vm: MainViewModel, onDismiss: () -
         else -> listOf(1, 5, 10)
     }
     AmalSheet(onDismiss) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            AmalOrb(a, size = 44.dp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AmalTile(a, size = 44.dp)
             Column {
                 Text(a.name, style = MaterialTheme.typography.titleLarge)
                 Text(
                     if (row.isQuota) "Goal: $target $unit ${if (row.amal.latest.recurrence.rule is app.amaltracker.domain.Rule.WeeklyQuota) "this week" else "this month"}" else "Goal: $target $unit",
-                    style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+                    style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                 )
             }
         }
         Spacer(Modifier.height(24.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            StepButton(Glyph.Minus, "Less") { value = (value - steps.first()).coerceAtLeast(0) }
+            StepButton(Glyph.Minus, "Less", primary = false) { value = (value - steps.first()).coerceAtLeast(0) }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("$value", style = MaterialTheme.typography.displayLarge)
-                Text("of $target $unit", style = MaterialTheme.typography.bodyMedium, color = AmalColors.TextMuted)
+                Text(
+                    if (value >= target) "Goal of $target reached" else "of $target $unit, ${target - value} to go",
+                    style = MaterialTheme.typography.bodyMedium, color = AmalColors.ink2,
+                )
             }
-            StepButton(Glyph.Plus, "More") { value += steps.first() }
+            StepButton(Glyph.Plus, "More", primary = true) { value += steps.first() }
         }
+        Spacer(Modifier.height(16.dp))
+        MeterBar(value.toFloat() / target.coerceAtLeast(1))
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             steps.drop(if (steps.size > 1) 1 else 0).forEach { st -> Chip("+$st", false) { value += st } }
@@ -330,7 +378,7 @@ fun CountSheet(row: AmalRow, date: LocalDate, vm: MainViewModel, onDismiss: () -
         }
         if (row.log != null) {
             Spacer(Modifier.height(8.dp))
-            SecondaryButton("Clear this log", color = AmalColors.TextMuted) {
+            SecondaryButton("Clear this log", color = AmalColors.ink2) {
                 val id = a.id
                 vm.act { clear(id, date) }
                 onDismiss()
@@ -340,9 +388,14 @@ fun CountSheet(row: AmalRow, date: LocalDate, vm: MainViewModel, onDismiss: () -
 }
 
 @Composable
-private fun StepButton(glyph: Glyph, label: String, onClick: () -> Unit) {
+private fun StepButton(glyph: Glyph, label: String, primary: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(64.dp).glass(CircleShape).clickable(onClickLabel = label, onClick = onClick),
+        Modifier
+            .size(58.dp)
+            .press(label = label, role = Role.Button, onClick = onClick)
+            .then(if (primary) Modifier.boxShadow(AmalColors.glow, 14.dp, 29.dp) else Modifier)
+            .clip(CircleShape)
+            .then(if (primary) Modifier.background(accentBrush()) else Modifier.background(AmalColors.surface2)),
         contentAlignment = Alignment.Center,
-    ) { GlyphIcon(glyph, size = 26.dp) }
+    ) { GlyphIcon(glyph, size = 24.dp, color = if (primary) AmalColors.onAccent else AmalColors.ink, stroke = if (primary) 2.4f else 1.9f) }
 }
