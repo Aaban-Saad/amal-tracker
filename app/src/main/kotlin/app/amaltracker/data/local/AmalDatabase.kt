@@ -17,11 +17,17 @@ import androidx.room.RoomDatabase
         DayScoreEntity::class,
         OutboxEntity::class,
         SyncStateEntity::class,
+        GroupEntity::class,
+        GroupMemberEntity::class,
+        GroupAmalEntity::class,
+        CoProfileEntity::class,
+        CoExcuseEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class AmalDatabase : RoomDatabase() {
     abstract fun amalDao(): AmalDao
     abstract fun syncDao(): SyncDao
+    abstract fun groupDao(): GroupDao
 }

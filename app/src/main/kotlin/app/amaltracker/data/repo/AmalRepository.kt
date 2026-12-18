@@ -6,6 +6,7 @@ import app.amaltracker.data.local.AmalDatabase
 import app.amaltracker.data.local.CategoryEntity
 import app.amaltracker.data.local.DayScoreEntity
 import app.amaltracker.data.local.ExcuseEntity
+import app.amaltracker.data.local.GroupDao
 import app.amaltracker.data.local.LogEntity
 import app.amaltracker.data.local.ProfileEntity
 import app.amaltracker.data.local.TemplateEntity
@@ -16,6 +17,7 @@ import app.amaltracker.domain.AmalVersion
 import app.amaltracker.domain.AsrMethod
 import app.amaltracker.domain.BuiltIns
 import app.amaltracker.domain.Category
+import app.amaltracker.domain.EditWindow
 import app.amaltracker.domain.ExcuseReason
 import app.amaltracker.domain.ExcuseScope
 import app.amaltracker.domain.Ids
@@ -65,6 +67,7 @@ sealed interface AppState {
 class AmalRepository @Inject constructor(
     private val db: AmalDatabase,
     private val dao: AmalDao,
+    private val groupDao: GroupDao,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val recalcLock = Mutex()
@@ -101,9 +104,13 @@ class AmalRepository @Inject constructor(
         val uBy = users.associateBy { it.templateId }
         val hBy = history.groupBy { it.templateId }
         val live = templates.filter { it.deletedAt == null }.map { it.id }.toSet()
+        // Built-ins, own amals, and group or co-member amals a group put on the list.
         val amals = templates
-            .filter { it.ownerType == "system" || it.ownerUserId == p.id }
-            .mapNotNull { buildAmalInfo(it, vBy[it.id].orEmpty(), uBy[it.id], hBy[it.id].orEmpty()) }
+            .filter { it.ownerType == "system" || it.ownerUserId == p.id || it.id in uBy }
+            .mapNotNull {
+                val mine = it.ownerType == "user" && it.ownerUserId == p.id
+                buildAmalInfo(it, vBy[it.id].orEmpty(), uBy[it.id], hBy[it.id].orEmpty(), mine)
+            }
         return Snapshot(p, amals, logs.filter { it.templateId in live }, excuses)
     }
 
@@ -144,7 +151,7 @@ class AmalRepository @Inject constructor(
         dao.insertVersionsIfMissing(BuiltIns.ALL.map { versionRow(it.id, BuiltIns.version(it), t) })
     }
 
-    private fun versionRow(id: String, v: AmalVersion, t: Long) = VersionEntity(
+    fun versionRow(id: String, v: AmalVersion, t: Long) = VersionEntity(
         templateId = id,
         effectiveFrom = v.effectiveFrom.toString(),
         target = v.target,
@@ -225,7 +232,7 @@ class AmalRepository @Inject constructor(
         val t = now()
         val existing = dao.log(id)
         val base = existing ?: LogEntity(id = id, userId = s.profile.id, templateId = amal.id, periodKey = key, loggedAt = t, updatedAt = t)
-        val next = build(base.copy(deleted = false))
+        val next = freeze(s, rules.recurrence, date, existing, build(base.copy(deleted = false)))
         val late = (existing?.late == true && !existing.deleted) || isLate(s, amal, date)
         dao.upsertLog(next.copy(late = late, updatedAt = t, loggedAt = if (existing == null || existing.deleted) t else existing.loggedAt))
         recalc(date)
@@ -270,8 +277,20 @@ class AmalRepository @Inject constructor(
         val rules = amal.tracked.rulesOn(date) ?: return
         val id = Ids.log(s.profile.id, amalId, s.engine.periodKey(rules.recurrence, date))
         val existing = dao.log(id) ?: return
-        dao.upsertLog(existing.copy(deleted = true, value = 0, tier = null, updatedAt = now()))
+        dao.upsertLog(freeze(s, rules.recurrence, date, existing, existing.copy(deleted = true, value = 0, tier = null, updatedAt = now())))
         recalc(date)
+    }
+
+    /**
+     * The first change to a log after its edit window closed keeps the old
+     * value for group boards. A log first saved after the window shows on
+     * boards as not done.
+     */
+    private fun freeze(s: Snapshot, rec: Recurrence, date: LocalDate, existing: LogEntity?, next: LogEntity): LogEntity {
+        val end = s.engine.periodRange(rec, date).endInclusive
+        if (!EditWindow.closed(end, s.today()) || existing?.boardValue != null) return next
+        val old = existing?.takeIf { !it.deleted }
+        return next.copy(boardValue = old?.value ?: 0, boardTier = old?.tier)
     }
 
     // ---------------------------------------------------------------- amals
@@ -318,7 +337,7 @@ class AmalRepository @Inject constructor(
     suspend fun updateAmal(id: String, d: AmalDraft) {
         val s = load() ?: return
         val a = s.amal(id) ?: return
-        if (a.isBuiltIn) return
+        if (!a.mine) return
         val t = now()
         val today = s.today()
         val latest = a.latest
@@ -344,9 +363,10 @@ class AmalRepository @Inject constructor(
         val user = a.user ?: UserAmalEntity(s.profile.id, id, "active", updatedAt = t)
         val override = if (keepOverride) user.requiredOverride else requiredOverride
         db.withTransaction {
-            dao.upsertUserAmal(user.copy(state = state.name.lowercase(), requiredOverride = override, updatedAt = t))
+            // The person's own choice from now on, even if a group added it.
+            dao.upsertUserAmal(user.copy(state = state.name.lowercase(), requiredOverride = override, viaGroup = null, updatedAt = t))
             dao.upsertHistory(UserAmalHistoryEntity(s.profile.id, id, today.toString(), state == AmalState.ACTIVE, override, t))
-            if (!a.isBuiltIn) {
+            if (a.mine) {
                 dao.upsertTemplate(a.template.copy(archivedAt = if (state == AmalState.ARCHIVED) t else null, updatedAt = t))
             }
         }
@@ -371,7 +391,7 @@ class AmalRepository @Inject constructor(
     suspend fun deletePermanently(id: String) {
         val s = load() ?: return
         val a = s.amal(id) ?: return
-        if (a.isBuiltIn) return
+        if (!a.mine) return
         val t = now()
         db.withTransaction {
             dao.upsertTemplate(a.template.copy(deletedAt = t, updatedAt = t))
@@ -394,6 +414,42 @@ class AmalRepository @Inject constructor(
         )
         if (a.isBuiltIn) hide(id)
         return newId
+    }
+
+    /**
+     * Puts every amal of the user's groups on their list, and takes off the
+     * ones a group added once the user left it or the group dropped them.
+     * Runs after each sync. Logs always stay.
+     */
+    suspend fun reconcileGroups() {
+        val s = load() ?: return
+        val uid = s.profile.id
+        val set = groupDao.currentSets(groupDao.myGroupIds(uid)).associate { it.templateId to it.groupId }
+        val known = s.amals.map { it.id }.toSet() + dao.observeVersions().first().map { it.templateId }
+        val users = dao.observeUserAmals(uid).first().associateBy { it.templateId }
+        val today = s.today().toString()
+        val t = now()
+        var changed = false
+        db.withTransaction {
+            for ((tid, gid) in set) {
+                if (tid !in known) continue // its template hasn't arrived yet
+                val u = users[tid]
+                if (u?.state == "active") continue
+                dao.upsertUserAmal(
+                    (u ?: UserAmalEntity(uid, tid, "active", sortOrder = 500, updatedAt = t)).copy(state = "active", viaGroup = gid, updatedAt = t)
+                )
+                dao.upsertHistory(UserAmalHistoryEntity(uid, tid, today, active = true, requiredOverride = u?.requiredOverride, updatedAt = t))
+                changed = true
+            }
+            for (u in users.values) {
+                if (u.viaGroup == null || u.state != "active" || u.templateId in set) continue
+                val builtIn = s.amal(u.templateId)?.isBuiltIn == true
+                dao.upsertUserAmal(u.copy(state = if (builtIn) "hidden" else "archived", viaGroup = null, updatedAt = t))
+                dao.upsertHistory(UserAmalHistoryEntity(uid, u.templateId, today, active = false, requiredOverride = u.requiredOverride, updatedAt = t))
+                changed = true
+            }
+        }
+        if (changed) recalc(s.today())
     }
 
     // ---------------------------------------------------------------- excuses

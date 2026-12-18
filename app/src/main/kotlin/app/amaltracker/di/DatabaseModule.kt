@@ -25,7 +25,7 @@ object DatabaseModule {
             // Version 1 (M0) only held seed categories, so it can be dropped.
             // From version 2 on, every schema change ships with a migration.
             .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
-            .addMigrations(SyncTriggers.MIGRATION_2_3)
+            .addMigrations(SyncTriggers.MIGRATION_2_3, SyncTriggers.MIGRATION_3_4)
             .addCallback(object : RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) = SyncTriggers.CREATE.forEach(db::execSQL)
             })
@@ -36,4 +36,7 @@ object DatabaseModule {
 
     @Provides
     fun syncDao(db: AmalDatabase): SyncDao = db.syncDao()
+
+    @Provides
+    fun groupDao(db: AmalDatabase): app.amaltracker.data.local.GroupDao = db.groupDao()
 }

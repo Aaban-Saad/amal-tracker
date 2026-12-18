@@ -48,6 +48,8 @@ import app.amaltracker.ui.common.GlassCard
 import app.amaltracker.ui.common.Glyph
 import app.amaltracker.ui.common.GlyphIcon
 import app.amaltracker.ui.excuses.ExcusesScreen
+import app.amaltracker.ui.groups.GroupDetailScreen
+import app.amaltracker.ui.groups.GroupsTab
 import app.amaltracker.ui.nafs.NafsIsland
 import app.amaltracker.ui.onboarding.OnboardingScreen
 import app.amaltracker.ui.profile.PrayerSettingsScreen
@@ -89,6 +91,9 @@ fun AppRoot(vm: MainViewModel = hiltViewModel()) {
 @Composable
 private fun Main(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainViewModel) {
     val nav = rememberNavController()
+    val pendingJoin by vm.pendingJoin.collectAsStateWithLifecycle()
+    // An invite link opened while deep in a screen: go back to the tabs so the join dialog shows.
+    LaunchedEffect(pendingJoin) { if (pendingJoin != null) nav.popBackStack("tabs", inclusive = false) }
     NavHost(nav, startDestination = "tabs") {
         composable("tabs") {
             Tabs(
@@ -97,20 +102,33 @@ private fun Main(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainVie
                 onMyAmals = { nav.navigate("myamals") },
                 onExcuses = { nav.navigate("excuses") },
                 onPrayer = { nav.navigate("prayer") },
+                onGroup = { nav.navigate("group/$it") },
             )
         }
+        composable("group/{gid}") { entry ->
+            val gid = entry.arguments?.getString("gid").orEmpty()
+            BackdropBox(Backdrop.Purple) {
+                GroupDetailScreen(
+                    s, vm, gid, onBack = { nav.popBackStack() },
+                    onNewAmal = { nav.navigate("editor?group=$gid") },
+                    onEditAmal = { nav.navigate("editor?id=$it&group=$gid") },
+                )
+            }
+        }
         composable(
-            "editor?id={id}&replace={replace}",
+            "editor?id={id}&replace={replace}&group={group}",
             arguments = listOf(
                 navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null },
                 navArgument("replace") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("group") { type = NavType.StringType; nullable = true; defaultValue = null },
             ),
         ) { entry ->
             val id = entry.arguments?.getString("id")
             val replace = entry.arguments?.getString("replace")
-            BackdropBox(Backdrop.Today) {
+            val group = entry.arguments?.getString("group")
+            BackdropBox(if (group != null) Backdrop.Purple else Backdrop.Today) {
                 AmalEditorScreen(
-                    s, vm, editId = id, replaceId = replace,
+                    s, vm, editId = id, replaceId = replace, groupId = group,
                     onDone = { nav.popBackStack() },
                     onReplaceType = { old -> nav.popBackStack(); nav.navigate("editor?replace=$old") },
                 )
@@ -147,14 +165,17 @@ private fun Tabs(
     onMyAmals: () -> Unit,
     onExcuses: () -> Unit,
     onPrayer: () -> Unit,
+    onGroup: (String) -> Unit,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val pendingJoin by vm.pendingJoin.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingJoin) { if (pendingJoin != null) tab = Tab.GROUPS.ordinal }
     val current = Tab.entries[tab]
     val latest = cache[s.today()] ?: cache.maxByOrNull { it.key }?.value
     BackdropBox(current.backdrop) {
         when (current) {
             Tab.TODAY -> TodayScreen(s, cache, vm, onNewAmal)
-            Tab.GROUPS -> ComingSoon("Groups", "Make a group, share a code, and see each other's trees. Sign in from Profile now so your history is ready.")
+            Tab.GROUPS -> GroupsTab(s, vm, onGroup)
             Tab.NAFS -> NafsTab(latest, app.amaltracker.ui.today.displayHealth(cache, s.today(), s.today()))
             Tab.STATS -> ComingSoon("Stats", "Heatmap, trends, salah quality and Quran progress, all from your logs on this phone.")
             Tab.PROFILE -> ProfileScreen(s, latest?.xp ?: 0, vm, onMyAmals, onExcuses, onPrayer)

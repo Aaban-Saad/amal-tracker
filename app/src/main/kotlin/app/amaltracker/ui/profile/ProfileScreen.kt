@@ -130,7 +130,7 @@ fun ProfileScreen(s: Snapshot, xp: Long, vm: MainViewModel, onMyAmals: () -> Uni
 
         SectionTitle("Privacy")
         GlassCard(padding = 0.dp) {
-            ToggleRow("Show only my score to groups", "Hides which amals you did. Takes effect with groups.", p.privacy == "score_only") { on ->
+            ToggleRow("Show only my score to groups", "Your groups see your score and tree, not which amals you did.", p.privacy == "score_only") { on ->
                 vm.act { updateProfile { it.copy(privacy = if (on) "score_only" else "details") } }
             }
         }

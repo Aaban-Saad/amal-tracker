@@ -39,7 +39,7 @@ class ServerColumnsTest {
             keys(VersionEntity("t", "2026-12-01", 1, 1, true, "{}", updatedAt = 1)),
         )
         assertEquals(
-            cols("reminder,replacement,required_override,sort_order,state,template_id,updated_at,user_id"),
+            cols("reminder,replacement,required_override,sort_order,state,template_id,updated_at,user_id,via_group"),
             keys(UserAmalEntity("u", "t", "active", updatedAt = 1)),
         )
         assertEquals(

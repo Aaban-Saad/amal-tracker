@@ -95,6 +95,8 @@ data class UserAmalEntity(
     val reminder: String? = null,
     val sortOrder: Int = 0,
     val updatedAt: Long,
+    /** The group that put this amal on the list; leaving it takes the amal off again. Null when the person chose it. */
+    val viaGroup: String? = null,
 )
 
 /**
@@ -182,4 +184,75 @@ data class OutboxEntity(
 data class SyncStateEntity(
     @PrimaryKey val key: String,
     val value: String,
+)
+
+// ---------------------------------------------------------------- groups
+// Pulled from the server only. Changes go through server functions, then a pull.
+
+@Serializable
+@Entity(tableName = "groups")
+data class GroupEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val ownerId: String,
+    val inviteCode: String,
+    /** A DayOfWeek name; Saturday by default. */
+    val weekStart: String = "SATURDAY",
+    /** Salah tier percents keyed like "home.BEST", JSON. */
+    val tierOverrides: String = "{}",
+    val createdAt: Long,
+    val updatedAt: Long,
+    val deletedAt: Long? = null,
+)
+
+@Serializable
+@Entity(tableName = "group_members", primaryKeys = ["groupId", "userId"])
+data class GroupMemberEntity(
+    val groupId: String,
+    val userId: String,
+    /** owner, admin or member */
+    val role: String,
+    val joinedAt: Long,
+    val leftAt: Long? = null,
+    val updatedAt: Long,
+)
+
+/** The group's amal set over time, so past weeks score with the set they had. */
+@Serializable
+@Entity(tableName = "group_amals", primaryKeys = ["groupId", "templateId"])
+data class GroupAmalEntity(
+    val groupId: String,
+    val templateId: String,
+    val weightOverride: Int? = null,
+    /** Null keeps the amal's own required flag. */
+    val required: Boolean? = null,
+    val addedAt: Long,
+    val removedAt: Long? = null,
+    val updatedAt: Long,
+)
+
+/** Public profile columns of people the user shares a group with (co_member_profiles()). */
+@Serializable
+@Entity(tableName = "co_profiles")
+data class CoProfileEntity(
+    @PrimaryKey val id: String,
+    val displayName: String,
+    val salahProfile: String,
+    val timezone: String,
+    val hijriOffset: Int = 0,
+    val privacy: String = "details",
+    val startDate: String,
+    val updatedAt: Long,
+)
+
+/** Co-members' excused dates and scope (group_excused_dates()); the reason never leaves the server. */
+@Serializable
+@Entity(tableName = "co_excuses")
+data class CoExcuseEntity(
+    @PrimaryKey(autoGenerate = true) val rowId: Long = 0,
+    val userId: String,
+    val startDate: String,
+    val endDate: String,
+    val scope: String,
+    val deleted: Boolean = false,
 )

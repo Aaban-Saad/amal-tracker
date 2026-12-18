@@ -82,7 +82,9 @@ fun MyAmalsScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit, onNew: () 
             Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 32.dp),
         ) {
             Section("Built in", active.filter { it.isBuiltIn }) { selected = it.id }
-            Section("Your own", active.filter { !it.isBuiltIn }, empty = "Tap + to make your own amal.") { selected = it.id }
+            Section("Your own", active.filter { it.mine }, empty = "Tap + to make your own amal.") { selected = it.id }
+            val fromGroups = active.filter { !it.isBuiltIn && !it.mine }
+            if (fromGroups.isNotEmpty()) Section("From your groups", fromGroups) { selected = it.id }
             if (replacements.isNotEmpty()) Section("Replacement amals", replacements) { selected = it.id }
             if (hidden.isNotEmpty()) Section("Hidden built-ins", hidden) { selected = it.id }
             if (archived.isNotEmpty()) Section("Archived", archived) { selected = it.id }
@@ -153,7 +155,12 @@ private fun AmalActions(a: AmalInfo, vm: MainViewModel, onEdit: () -> Unit, onDi
             Spacer(Modifier.height(10.dp))
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (a.isBuiltIn) {
+            if (a.viaGroup != null || (!a.isBuiltIn && !a.mine)) {
+                Text(
+                    "A group you're in has this amal, so it stays on your list. Leave the group to remove it.",
+                    style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+                )
+            } else if (a.isBuiltIn) {
                 if (a.state == AmalState.ACTIVE) {
                     SecondaryButton("Hide from my list") { vm.act("Hidden. Past days keep their score.") { hide(a.id) }; onDismiss() }
                 } else {

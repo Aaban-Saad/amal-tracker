@@ -3,6 +3,7 @@ package app.amaltracker.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.amaltracker.data.repo.AmalRepository
+import app.amaltracker.data.repo.GroupRepository
 import app.amaltracker.data.sync.Syncer
 import app.amaltracker.update.Update
 import app.amaltracker.update.UpdateChecker
@@ -25,6 +26,7 @@ import javax.inject.Inject
 class MainViewModel @Inject constructor(
     val repo: AmalRepository,
     val syncer: Syncer,
+    val groups: GroupRepository,
     val supabase: Lazy<SupabaseClient>,
 ) : ViewModel() {
     val state = repo.state
@@ -45,6 +47,32 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             repo.block()
             message?.let { _messages.emit(it) }
+        }
+    }
+
+    /** An invite code from a join link, waiting for the Groups tab to offer it. */
+    val pendingJoin = MutableStateFlow<String?>(null)
+
+    private val _busy = MutableStateFlow(false)
+    val busy = _busy.asStateFlow()
+
+    /** Group changes go to the server, so they can fail: the reason is shown instead of [message]. */
+    fun <T> group(message: String? = null, onDone: (T) -> Unit = {}, block: suspend GroupRepository.() -> T) {
+        viewModelScope.launch {
+            _busy.value = true
+            runCatching { groups.block() }
+                .onSuccess { r -> message?.let { _messages.emit(it) }; onDone(r) }
+                .onFailure { _messages.emit(friendly(it)) }
+            _busy.value = false
+        }
+    }
+
+    private fun friendly(e: Throwable): String {
+        val m = e.message.orEmpty()
+        return when {
+            e is java.io.IOException || "resolve host" in m || "HttpRequest" in e.javaClass.simpleName ->
+                "No connection. Groups need the internet for this."
+            else -> m.lineSequence().firstOrNull()?.take(120)?.replaceFirstChar { it.uppercase() } ?: "Something went wrong"
         }
     }
 

@@ -43,6 +43,8 @@ data class AmalInfo(
     val versions: List<AmalVersion>,
     val user: UserAmalEntity?,
     val tracked: TrackedAmal,
+    /** A personal amal of this user (not built in, not a group's or a co-member's). */
+    val mine: Boolean = false,
 ) {
     val id get() = template.id
     val name get() = template.name
@@ -51,6 +53,9 @@ data class AmalInfo(
     val trackingType get() = tracked.trackingType
     val prayer get() = tracked.prayer
     val isBuiltIn get() = template.ownerType == "system"
+    val isGroupOwned get() = template.ownerType == "group"
+    /** On the list because a group has it in its set. */
+    val viaGroup get() = user?.viaGroup
     val state: AmalState get() = when (user?.state) {
         "hidden" -> AmalState.HIDDEN
         "archived" -> AmalState.ARCHIVED
@@ -133,6 +138,7 @@ fun buildAmalInfo(
     versions: List<VersionEntity>,
     user: UserAmalEntity?,
     history: List<UserAmalHistoryEntity>,
+    mine: Boolean = false,
 ): AmalInfo? {
     if (versions.isEmpty()) return null
     val v = versions.map { it.toDomain() }
@@ -147,5 +153,24 @@ fun buildAmalInfo(
         replacement = user?.replacement == true,
         prayer = t.prayer?.let { Prayer.valueOf(it) },
     )
-    return AmalInfo(t, v, user, tracked)
+    return AmalInfo(t, v, user, tracked, mine)
+}
+
+/** An amal with its rules only, before a group or person's own choices apply. */
+fun trackedAmal(t: TemplateEntity, versions: List<VersionEntity>): TrackedAmal? {
+    if (versions.isEmpty()) return null
+    return TrackedAmal(
+        id = t.id,
+        category = Category.fromKey(t.categoryKey),
+        trackingType = TrackingType.valueOf(t.trackingType),
+        versions = versions.map { it.toDomain() },
+        prayer = t.prayer?.let { Prayer.valueOf(it) },
+    )
+}
+
+/** The log as group boards see it: the value frozen when the edit window closed, if any. */
+fun LogEntity.toBoardEntry(): LogEntry? = when {
+    boardValue != null -> copy(value = boardValue, tier = boardTier).toDomain()
+    deleted -> null
+    else -> toDomain()
 }

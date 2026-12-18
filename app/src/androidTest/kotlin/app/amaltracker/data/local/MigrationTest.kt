@@ -44,6 +44,34 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun m2DataSurvivesM3AndOnlyOwnRowsAreQueued() {
+        helper.createDatabase(DB, 3).use { db ->
+            db.execSQL(
+                "INSERT INTO profiles (id, displayName, salahProfile, timezone, hijriOffset, prayerMethod, asrMethod, privacy, startDate, isGuest, createdAt, updatedAt) " +
+                    "VALUES ('me', 'Me', 'HOME', 'UTC', 0, 'M', 'A', 'details', '2026-12-01', 0, 1, 1)"
+            )
+            db.execSQL("INSERT INTO user_amals (userId, templateId, state, replacement, sortOrder, updatedAt) VALUES ('me', 't1', 'active', 0, 0, 1)")
+        }
+        helper.runMigrationsAndValidate(DB, 4, true, SyncTriggers.MIGRATION_3_4).use { db ->
+            db.query("SELECT state, viaGroup FROM user_amals").use { it.moveToFirst(); assertEquals("active", it.getString(0)); assertEquals(true, it.isNull(1)) }
+            db.execSQL("DELETE FROM outbox")
+            db.execSQL(
+                "INSERT INTO logs (id, userId, templateId, periodKey, value, withSunnah, late, loggedAt, updatedAt, deleted) " +
+                    "VALUES ('mine', 'me', 't1', '2026-12-16', 1, 0, 0, 1, 1, 0), ('theirs', 'other', 't1', '2026-12-16', 1, 0, 0, 1, 1, 0)"
+            )
+            db.execSQL(
+                "INSERT INTO amal_templates (id, ownerType, ownerGroupId, name, icon, categoryKey, trackingType, createdAt, updatedAt) " +
+                    "VALUES ('g', 'group', 'grp', 'Group amal', 'x', 'dua', 'CHECK', 1, 1)"
+            )
+            db.query("SELECT tbl || ':' || `key` FROM outbox").use {
+                assertEquals(1, it.count)
+                it.moveToFirst()
+                assertEquals("logs:mine", it.getString(0))
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }

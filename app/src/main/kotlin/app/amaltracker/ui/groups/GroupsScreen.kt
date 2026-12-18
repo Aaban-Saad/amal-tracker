@@ -1,0 +1,143 @@
+package app.amaltracker.ui.groups
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.amaltracker.data.repo.GroupRepository
+import app.amaltracker.data.repo.GroupView
+import app.amaltracker.data.repo.Snapshot
+import app.amaltracker.ui.MainViewModel
+import app.amaltracker.ui.account.rememberGoogleSignIn
+import app.amaltracker.ui.amals.fieldColors
+import app.amaltracker.ui.common.GlassCard
+import app.amaltracker.ui.common.Glyph
+import app.amaltracker.ui.common.GlyphIcon
+import app.amaltracker.ui.common.InfoCard
+import app.amaltracker.ui.common.PrimaryButton
+import app.amaltracker.ui.common.SecondaryButton
+import app.amaltracker.ui.common.Tag
+import app.amaltracker.ui.theme.AmalColors
+
+/** The Groups tab: the user's groups, and making or joining one. */
+@Composable
+fun GroupsTab(s: Snapshot, vm: MainViewModel, onOpen: (String) -> Unit) {
+    val sync by vm.sync.collectAsStateWithLifecycle()
+    val groups by vm.groups.groups.collectAsStateWithLifecycle()
+    val pending by vm.pendingJoin.collectAsStateWithLifecycle()
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    var creating by remember { mutableStateOf(false) }
+    var joining by remember { mutableStateOf(false) }
+    val signedIn = sync.userId != null && sync.userId == s.profile.id
+    val signIn = rememberGoogleSignIn(vm) { vm.signedIn() }
+    LaunchedEffect(pending, signedIn) { if (pending != null && signedIn) joining = true }
+
+    Column(
+        Modifier.statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 120.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("Groups", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))
+        if (!signedIn) {
+            InfoCard(Glyph.People, "Sign in to use groups", "Groups share your ticks with the people you invite, so they need your account. Your amals on this phone come with you.")
+            PrimaryButton("Sign in with Google", onClick = signIn)
+            return@Column
+        }
+        if (groups.isEmpty()) {
+            InfoCard(
+                Glyph.People, "Compete kindly",
+                "Make a group for your family or friends, or join one with an invite code. Everyone is scored against their own best day.",
+            )
+        }
+        groups.forEach { g -> GroupCard(g) { onOpen(g.id) } }
+        Spacer(Modifier.height(6.dp))
+        PrimaryButton("Make a group", enabled = !busy) { creating = true }
+        SecondaryButton("Join with a code", enabled = !busy) { joining = true }
+    }
+
+    if (creating) {
+        TextDialog("Name your group", "Family, Friday circle…", "Make it", initial = "", onDismiss = { creating = false }) { name ->
+            creating = false
+            vm.group("Group made. Share its code from Members.", onDone = onOpen) { create(name) }
+        }
+    }
+    if (joining) {
+        TextDialog(
+            "Join a group", "Invite code or link", "Join", initial = pending.orEmpty(), caps = true,
+            onDismiss = { joining = false; vm.pendingJoin.value = null },
+        ) { code ->
+            joining = false
+            vm.pendingJoin.value = null
+            vm.group("Joined. Its amals are on your Today now.", onDone = onOpen) { join(code) }
+        }
+    }
+}
+
+@Composable
+private fun GroupCard(g: GroupView, onClick: () -> Unit) {
+    GlassCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(g.group.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "${g.members.size} ${if (g.members.size == 1) "member" else "members"} · ${g.set.size} amals",
+                    style = MaterialTheme.typography.bodySmall, color = AmalColors.TextSubtle,
+                )
+            }
+            if (g.myRole != "member") Tag(g.myRole.replaceFirstChar { it.uppercase() }, AmalColors.GoldText)
+            Spacer(Modifier.padding(4.dp))
+            GlyphIcon(Glyph.Chevron, size = 18.dp, color = AmalColors.TextFaint)
+        }
+    }
+}
+
+@Composable
+fun TextDialog(
+    title: String,
+    label: String,
+    confirm: String,
+    initial: String,
+    caps: Boolean = false,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var text by remember { mutableStateOf(initial) }
+    val valid = if (caps) GroupRepository.parseCode(text) != null else text.isNotBlank()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = AmalColors.NightRaised,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                text, { text = it.take(if (caps) 120 else 60) }, label = { Text(label) }, singleLine = true,
+                colors = fieldColors(), shape = RoundedCornerShape(16.dp),
+                keyboardOptions = KeyboardOptions(capitalization = if (caps) KeyboardCapitalization.Characters else KeyboardCapitalization.Sentences),
+            )
+        },
+        confirmButton = { TextButton(enabled = valid, onClick = { onConfirm(text.trim()) }) { Text(confirm) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}

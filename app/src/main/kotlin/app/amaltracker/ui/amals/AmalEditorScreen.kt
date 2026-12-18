@@ -135,14 +135,23 @@ private class EditorState(a: AmalInfo?) {
  * an amal whose tracking type is being changed, and archives it on save.
  */
 @Composable
-fun AmalEditorScreen(s: Snapshot, vm: MainViewModel, editId: String?, replaceId: String?, onDone: () -> Unit, onReplaceType: (String) -> Unit) {
+fun AmalEditorScreen(
+    s: Snapshot,
+    vm: MainViewModel,
+    editId: String?,
+    replaceId: String?,
+    onDone: () -> Unit,
+    onReplaceType: (String) -> Unit,
+    /** Make or edit an amal of this group instead of a personal one. */
+    groupId: String? = null,
+) {
     val editing = editId?.let { s.amal(it) }
     val source = editing ?: replaceId?.let { s.amal(it) }
     val st = remember(editId, replaceId) { EditorState(source) }
     val isEdit = editing != null
 
     Column(Modifier.fillMaxWidth()) {
-        ScreenHeader(if (isEdit) "Edit amal" else "New amal", onBack = onDone)
+        ScreenHeader(if (groupId != null) (if (isEdit) "Edit group amal" else "New group amal") else if (isEdit) "Edit amal" else "New amal", onBack = onDone)
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
@@ -183,8 +192,12 @@ fun AmalEditorScreen(s: Snapshot, vm: MainViewModel, editId: String?, replaceId:
                 }
             }
             if (isEdit) {
-                InfoCard(Glyph.Lock, "The tracking type can't change", "Old logs would lose their meaning. Make a new amal instead; this one is archived and keeps its history.")
-                SecondaryButton("Make a new amal with another type") { onReplaceType(editing.id) }
+                if (groupId == null) {
+                    InfoCard(Glyph.Lock, "The tracking type can't change", "Old logs would lose their meaning. Make a new amal instead; this one is archived and keeps its history.")
+                    SecondaryButton("Make a new amal with another type") { onReplaceType(editing.id) }
+                } else {
+                    InfoCard(Glyph.Lock, "The tracking type can't change", "Old logs would lose their meaning. Make a new group amal and archive this one instead.")
+                }
             }
             if (!st.isQuota && st.type != TrackingType.CHECK) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -229,7 +242,7 @@ fun AmalEditorScreen(s: Snapshot, vm: MainViewModel, editId: String?, replaceId:
                     "Required", if (st.required) "Counts every time it is due" else "Optional: counts only when done, never lowers your score",
                     st.required && !st.replacement, enabled = !st.replacement,
                 ) { st.required = it }
-                ToggleRow("Replacement amal", "Shows only on excused days, as an optional amal", st.replacement) { st.replacement = it }
+                if (groupId == null) ToggleRow("Replacement amal", "Shows only on excused days, as an optional amal", st.replacement) { st.replacement = it }
             }
 
             if (isEdit) {
@@ -242,6 +255,8 @@ fun AmalEditorScreen(s: Snapshot, vm: MainViewModel, editId: String?, replaceId:
             PrimaryButton(if (isEdit) "Save changes" else "Create amal", enabled = st.name.isNotBlank()) {
                 val d = st.draft()
                 when {
+                    groupId != null && editing != null -> vm.group("Saved for the group") { updateGroupAmal(editing.id, d) }
+                    groupId != null -> vm.group("Added to the group. It's on everyone's Today.") { createGroupAmal(groupId, d) }
                     editing != null -> vm.act("Saved") { updateAmal(editing.id, d) }
                     replaceId != null -> vm.act("New amal made; the old one is archived") { createAmal(d); archive(replaceId) }
                     else -> vm.act("Amal created. It shows on Today when due.") { createAmal(d) }

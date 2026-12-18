@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.room.withTransaction
 import app.amaltracker.data.local.AmalDao
 import app.amaltracker.data.local.AmalDatabase
+import app.amaltracker.data.local.CoExcuseEntity
+import app.amaltracker.data.local.CoProfileEntity
+import app.amaltracker.data.local.GroupDao
 import app.amaltracker.data.local.SyncDao
 import app.amaltracker.data.local.SyncStateEntity
 import app.amaltracker.data.local.SyncTriggers
@@ -17,6 +20,9 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +71,7 @@ class Syncer @Inject constructor(
     private val db: AmalDatabase,
     private val dao: AmalDao,
     private val sync: SyncDao,
+    private val groupDao: GroupDao,
     private val repo: AmalRepository,
     private val client: Lazy<SupabaseClient>,
 ) {
@@ -74,16 +81,24 @@ class Syncer @Inject constructor(
     val status: StateFlow<SyncStatus> = _status.asStateFlow()
 
     private val tables = listOf(
-        Table("profiles", ProfileSer, "id", { it.id }, sync::profiles) { rows ->
+        Table("profiles", ProfileSer, "id", { it.id }, sync::profiles, save = { rows ->
             sync.upsertProfiles(rows.map { it.copy(isGuest = false) })
-        },
-        Table("amal_templates", TemplateSer, "owner_user_id", { it.id }, sync::templates, sync::upsertTemplates),
+        }),
+        // Templates and logs: own rows plus what groups share, as the read policies allow.
+        Table("amal_templates", TemplateSer, null, { it.id }, sync::templates, sync::upsertTemplates),
         Table("amal_versions", VersionSer, null, { "${it.templateId}|${it.effectiveFrom}" }, sync::versions, sync::upsertVersions),
         Table("user_amals", UserAmalSer, "user_id", { "${it.userId}|${it.templateId}" }, sync::userAmals, sync::upsertUserAmals),
         Table("user_amal_history", HistorySer, "user_id", { "${it.userId}|${it.templateId}|${it.effectiveFrom}" }, sync::history, sync::upsertHistory),
         Table("excuses", ExcuseSer, "user_id", { it.id }, sync::excuses, sync::upsertExcuses),
-        Table("logs", LogSer, "user_id", { it.id }, sync::logs, sync::upsertLogs),
+        Table("logs", LogSer, null, { it.id }, sync::logs, sync::upsertLogs, mineOf = { it.userId }),
     ).also { check(it.map { t -> t.name } == SyncTriggers.KEYS.keys.toList()) }
+
+    /** Pulled only: group changes go to the server through its functions, then come back here. */
+    private val groupTables = listOf(
+        Table("groups", GroupSer, null, { it.id }, groupDao::groups, groupDao::upsertGroups),
+        Table("group_members", MemberSer, null, { "${it.groupId}|${it.userId}" }, groupDao::members, groupDao::upsertMembers),
+        Table("group_amals", GroupAmalSer, null, { "${it.groupId}|${it.templateId}" }, groupDao::sets, groupDao::upsertSets),
+    )
 
     /** Called once from the Application: keeps status current and syncs after local changes. */
     @OptIn(FlowPreview::class)
@@ -155,11 +170,13 @@ class Syncer @Inject constructor(
         try {
             push()
             val changed = pull(uid)
+            refreshCoMembers(uid)
             sync.putState(SyncStateEntity(LAST_SYNC, System.currentTimeMillis().toString()))
             if (changed) {
                 repo.seed()
                 dao.profile()?.let { repo.recalc(LocalDate.parse(it.startDate)) }
             }
+            repo.reconcileGroups()
             _status.update { it.copy(running = false) }
         } catch (e: Exception) {
             _status.update { it.copy(running = false, error = e.message ?: e.toString()) }
@@ -186,10 +203,20 @@ class Syncer @Inject constructor(
         if (rows.isNotEmpty()) client.get().from(name).upsert(rows.map { encode(it) })
     }
 
-    /** Pull every table's rows changed since its cursor. Returns true if anything was applied. */
+    /** Pull every table's rows changed since its cursor. Returns true if any of the user's own data changed. */
     private suspend fun pull(uid: String): Boolean {
+        var groupsChanged = false
+        for (t in groupTables) groupsChanged = pullTable(t, uid) || groupsChanged
+        // A new member or a newly shared amal makes older rows readable that are behind the cursors.
+        if (groupsChanged) listOf("amal_templates", "amal_versions", "logs").forEach { sync.deleteState("pull:$it") }
         var changed = false
-        for (t in tables) {
+        for (t in tables) changed = pullTable(t, uid) || changed
+        return changed
+    }
+
+    private suspend fun <T> pullTable(t: Table<T>, uid: String): Boolean {
+        var changed = false
+        run {
             val cursorKey = "pull:${t.name}"
             val since = (sync.state(cursorKey)?.toLongOrNull() ?: 0L) - OVERLAP_MS
             var offset = 0L
@@ -206,7 +233,7 @@ class Syncer @Inject constructor(
                 val objects = SupabaseModule.json.decodeFromString(ListSerializer(JsonObject.serializer()), page)
                 if (objects.isEmpty()) break
                 objects.forEach { o -> maxSeen = maxOf(maxSeen, o["updated_at"]!!.jsonPrimitive.content.toLong()) }
-                changed = t.applyPulled(objects) || changed
+                changed = t.applyPulled(objects, uid) || changed
                 if (objects.size < PAGE) break
                 offset += PAGE
             }
@@ -215,8 +242,20 @@ class Syncer @Inject constructor(
         return changed
     }
 
-    /** Save pulled rows that differ from this phone's copy. Returns true if any did. */
-    private suspend fun <T> Table<T>.applyPulled(objects: List<JsonObject>): Boolean {
+    /** Names, salah scale and excused dates of the people the user shares a group with. */
+    private suspend fun refreshCoMembers(uid: String) {
+        val groups = groupDao.myGroupIds(uid)
+        if (groups.isEmpty()) return groupDao.replaceCoMembers(emptyList(), emptyList())
+        val pg = client.get().postgrest
+        val profiles = pg.rpc("co_member_profiles").decodeList<CoProfileEntity>().filter { it.id != uid }
+        val excuses = groups.flatMap { gid ->
+            pg.rpc("group_excused_dates", buildJsonObject { put("gid", gid) }).decodeList<CoExcuseEntity>()
+        }.filter { !it.deleted && it.userId != uid }.distinctBy { listOf(it.userId, it.startDate, it.endDate, it.scope) }
+        groupDao.replaceCoMembers(profiles, excuses)
+    }
+
+    /** Save pulled rows that differ from this phone's copy. Returns true if any did (for logs: any of the user's own). */
+    private suspend fun <T> Table<T>.applyPulled(objects: List<JsonObject>, uid: String): Boolean {
         val rows = objects.map { SupabaseModule.json.decodeFromJsonElement(serializer, it) }
         var applied = false
         db.withTransaction {
@@ -229,7 +268,7 @@ class Syncer @Inject constructor(
             sync.putState(SyncStateEntity("pulling", "1"))
             save(fresh)
             sync.deleteState("pulling")
-            applied = true
+            applied = mineOf == null || fresh.any { mineOf.invoke(it) == uid }
         }
         return applied
     }
@@ -257,6 +296,8 @@ class Syncer @Inject constructor(
         val key: (T) -> String,
         val load: suspend (List<String>) -> List<T>,
         val save: suspend (List<T>) -> Unit,
+        /** Whose row it is, when the table holds other people's rows too. */
+        val mineOf: ((T) -> String)? = null,
     ) {
         fun encode(row: T): JsonObject = SupabaseModule.json.encodeToJsonElement(serializer, row).jsonObject
         fun same(a: T, b: T) = encode(a) - "updated_at" == encode(b) - "updated_at"
@@ -276,5 +317,8 @@ class Syncer @Inject constructor(
         private val HistorySer = app.amaltracker.data.local.UserAmalHistoryEntity.serializer()
         private val ExcuseSer = app.amaltracker.data.local.ExcuseEntity.serializer()
         private val LogSer = app.amaltracker.data.local.LogEntity.serializer()
+        private val GroupSer = app.amaltracker.data.local.GroupEntity.serializer()
+        private val MemberSer = app.amaltracker.data.local.GroupMemberEntity.serializer()
+        private val GroupAmalSer = app.amaltracker.data.local.GroupAmalEntity.serializer()
     }
 }

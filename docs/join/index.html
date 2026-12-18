@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join a group · Amal Tracker</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         font-family: system-ui, sans-serif; color: #eef2f7; background: radial-gradient(circle at 50% 20%, #2b2350, #0b0d1a 70%); }
+  main { max-width: 360px; padding: 32px 24px; text-align: center; }
+  h1 { font-weight: 600; font-size: 24px; margin: 0 0 8px; }
+  p { color: #b9c3d3; line-height: 1.5; }
+  .code { font: 600 32px ui-monospace, monospace; letter-spacing: 4px; color: #9df0c8; margin: 18px 0; }
+  a.btn { display: block; margin: 12px 0; padding: 15px; border-radius: 999px; text-decoration: none; font-weight: 600; }
+  .primary { background: linear-gradient(#b8ffd9, #5ee0a0); color: #08261a; }
+  .secondary { border: 1px solid rgba(255,255,255,.25); color: #eef2f7; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Join a group on Amal Tracker</h1>
+  <p>You were invited to log your daily amals together and compete kindly.</p>
+  <div class="code" id="code">--------</div>
+  <a class="btn primary" id="open" href="#">Open in Amal Tracker</a>
+  <a class="btn secondary" href="https://github.com/Aaban-Saad/amal-tracker/releases/download/debug-latest/amal-tracker-debug.apk">Get the app (Android)</a>
+  <p>No app yet? Install it, sign in, then enter the code under Groups.</p>
+</main>
+<script>
+  var c = (new URLSearchParams(location.search).get("c") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  if (c.length === 8) {
+    document.getElementById("code").textContent = c;
+    document.getElementById("open").href = /android/i.test(navigator.userAgent)
+      ? "intent://join/" + c + "#Intent;scheme=amaltracker;package=app.amaltracker;end"
+      : "amaltracker://join/" + c;
+  } else {
+    document.getElementById("open").style.display = "none";
+  }
+</script>
+</body>
+</html>
