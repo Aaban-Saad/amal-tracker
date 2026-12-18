@@ -81,8 +81,6 @@ import app.amaltracker.ui.common.Glyph
 import app.amaltracker.ui.common.GlyphIcon
 import app.amaltracker.ui.common.IconTile
 import app.amaltracker.ui.common.InfoCard
-import app.amaltracker.ui.common.PrimaryButton
-import app.amaltracker.ui.common.SecondaryButton
 import app.amaltracker.ui.common.MeterBar
 import app.amaltracker.ui.common.OrbWell
 import app.amaltracker.ui.common.RoundIconButton
@@ -223,10 +221,32 @@ private fun UpdatePromptCard(modifier: Modifier, onDownload: () -> Unit, onLater
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SecondaryButton("Later", Modifier.weight(1f), onClick = onLater)
-            PrimaryButton("Download", Modifier.weight(1f), glyph = Glyph.Download, onClick = onDownload)
+        // Small pills sized to their text, so neither label wraps on a narrow phone.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+            CompactPill("Later", primary = false, onClick = onLater)
+            CompactPill("Download", primary = true, onClick = onDownload)
         }
+    }
+}
+
+@Composable
+private fun CompactPill(text: String, primary: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .heightIn(min = 44.dp)
+            .press(role = Role.Button, onClick = onClick)
+            .clip(PillShape)
+            .then(
+                if (primary) Modifier.background(accentBrush())
+                else Modifier.background(AmalColors.surface2).border(1.dp, AmalColors.glassLine, PillShape),
+            )
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false,
+            color = if (primary) AmalColors.onAccent else AmalColors.ink,
+        )
     }
 }
 
