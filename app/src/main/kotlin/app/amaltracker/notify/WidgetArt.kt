@@ -111,6 +111,18 @@ object WidgetArt {
             }
             drawIntoCanvas { it.restore() }
 
+            // The theme washes over the lower sky and glows in the corner, so each theme reads at a glance.
+            drawRect(Brush.verticalGradient(0.55f to Color.Transparent, 1f to p.bg.copy(alpha = 0.7f)))
+            drawCircle(
+                Brush.radialGradient(listOf(p.glow.copy(alpha = p.glow.alpha * 0.8f), Color.Transparent), center = Offset(size.width, 0f), radius = size.width * 0.45f),
+                radius = size.width * 0.45f, center = Offset(size.width, 0f),
+            )
+
+            if (H < 100f) {
+                paintRow(c, d, W, H, f)
+                return@clipPath
+            }
+
             val compact = H < 140f
             val pad = if (compact) 12f else 14f
             val barH = if (compact) 28f else 34f
@@ -154,8 +166,8 @@ object WidgetArt {
             if (showPills) {
                 y += 8f
                 var px = x
-                px += pill(Glyph.Flame, if (c.streak == 1) "1 day" else "${c.streak} days", px, y, pillH, sky, f, d) + 6f
-                if (px < x + colW - 40f) pill(Glyph.Leaf, "${c.done} of ${c.due}", px, y, pillH, sky, f, d)
+                px += pill(Glyph.Flame, if (c.streak == 1) "1 day" else "${c.streak} days", px, y, pillH, sky, f, d, p.warm) + 6f
+                if (px < x + colW - 40f) pill(Glyph.Leaf, "${c.done} of ${c.due}", px, y, pillH, sky, f, d, p.accent)
             }
 
             // Frosted bar in the theme: what is left, and a little progress capsule.
@@ -166,15 +178,49 @@ object WidgetArt {
             val capW = min(76f, W * 0.24f)
             val capX = W - pad - 12f - capW
             val capY = barTop + barH / 2f - 3f
-            drawRoundRect(p.line, Offset(capX * d, capY * d), Size(capW * d, 6f * d), CornerRadius(3f * d))
+            drawRoundRect(p.ink3.copy(alpha = 0.35f), Offset(capX * d, capY * d), Size(capW * d, 6f * d), CornerRadius(3f * d))
             val frac = (c.score ?: 0.0).toFloat().coerceIn(0f, 1f)
             if (frac > 0f) drawRoundRect(
                 Brush.horizontalGradient(listOf(p.accent, p.accent2), startX = capX * d, endX = (capX + capW) * d),
                 Offset(capX * d, capY * d), Size(maxOf(6f, capW * frac) * d, 6f * d), CornerRadius(3f * d),
             )
             val footSize = if (compact) 11.5f else 12.5f
-            text(c.footer, pad + 13f, barTop + barH / 2f + footSize * 0.36f, footSize, p.ink2, f.regular, d, maxW = capX - pad - 22f)
+            text(c.footer, pad + 13f, barTop + barH / 2f + footSize * 0.36f, footSize, p.ink, f.regular, d, maxW = capX - pad - 22f)
         }
+    }
+
+    /** One row high: tree, score, and a line of what is left with the progress capsule, all on the sky. */
+    private fun DrawScope.paintRow(c: Content, d: Float, W: Float, H: Float, f: Fonts) {
+        val p = c.palette
+        val sky = c.sky
+        val pad = 10f
+        val treeH = H + 4f
+        val treeW = treeH * 300f / 320f
+        translate((W - treeW + 2f) * d, (H - treeH + 4f) * d) {
+            scale(treeW * d / 300f, treeW * d / 300f, pivot = Offset.Zero) {
+                drawQalbStill(c.mood, c.stage, c.resting, c.stage.hasLantern)
+            }
+        }
+        val scoreSize = min(30f, H * 0.55f)
+        val base = H / 2f + scoreSize * 0.36f
+        val number = c.score?.let { "${(it * 100).roundToInt()}" } ?: "–"
+        var x = pad + 4f
+        x += text(number, x, base, scoreSize, sky.ink, f.semibold, d, glow = sky.textGlow)
+        if (c.score != null) x += text("%", x + 1f, base - scoreSize * 0.38f, scoreSize * 0.5f, sky.ink, f.medium, d) + 1f
+        x += 10f
+        val colW = W - treeW - x
+        if (colW < 40f) return
+        text(c.title, x, H / 2f - 6f, 11.5f, sky.ink2, f.medium, d, maxW = colW)
+        text(c.footer, x, H / 2f + 9f, 12f, sky.ink, f.medium, d, maxW = colW)
+        val capY = H / 2f + 15f
+        if (capY + 4f > H - 4f) return
+        val capW = min(colW, 90f)
+        drawRoundRect(sky.line, Offset(x * d, capY * d), Size(capW * d, 4f * d), CornerRadius(2f * d))
+        val frac = (c.score ?: 0.0).toFloat().coerceIn(0f, 1f)
+        if (frac > 0f) drawRoundRect(
+            Brush.horizontalGradient(listOf(p.accent, p.accent2), startX = x * d, endX = (x + capW) * d),
+            Offset(x * d, capY * d), Size(maxOf(4f, capW * frac) * d, 4f * d), CornerRadius(2f * d),
+        )
     }
 
     /** Draws one line of text with its baseline at [y] and returns its width in dp. */
@@ -194,7 +240,7 @@ object WidgetArt {
     }
 
     /** A glass pill on the sky with a line icon, as on the Today tab. Returns its width in dp. */
-    private fun DrawScope.pill(glyph: Glyph, label: String, x: Float, top: Float, h: Float, sky: Sky, f: Fonts, d: Float): Float {
+    private fun DrawScope.pill(glyph: Glyph, label: String, x: Float, top: Float, h: Float, sky: Sky, f: Fonts, d: Float, tint: Color): Float {
         val paint = TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = f.medium; textSize = 12f * d }
         val icon = 13f
         val w = 7f + icon + 4f + paint.measureText(label) / d + 9f
@@ -204,7 +250,7 @@ object WidgetArt {
         val iy = top + (h - icon) / 2f
         translate((x + 7f) * d, iy * d) {
             scale(icon * d / 24f, icon * d / 24f, pivot = Offset.Zero) {
-                drawPath(glyph.path, sky.ink, style = Stroke(width = 2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(glyph.path, if (sky.light) sky.ink else tint, style = Stroke(width = 2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
         text(label, x + 7f + icon + 4f, top + h / 2f + 4.2f, 12f, sky.ink, f.medium, d)
