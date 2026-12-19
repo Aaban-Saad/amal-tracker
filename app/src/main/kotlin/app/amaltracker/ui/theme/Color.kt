@@ -115,8 +115,13 @@ object ThemeState {
     private const val KEY = "theme"
 
     fun load(context: Context) {
+        palette = saved(context)
+    }
+
+    /** The saved theme, read without touching UI state: for the home-screen widget. */
+    fun saved(context: Context): AmalPalette {
         val key = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
-        palette = AmalThemes.firstOrNull { it.key == key } ?: IshaTheme
+        return AmalThemes.firstOrNull { it.key == key } ?: IshaTheme
     }
 
     fun set(context: Context, theme: AmalPalette) {

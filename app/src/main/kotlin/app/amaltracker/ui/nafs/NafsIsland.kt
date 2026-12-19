@@ -75,6 +75,15 @@ fun NafsIsland(
     }
 }
 
+/**
+ * One still frame of the tree, drawn straight onto a canvas in the 300 x 320
+ * viewBox, for the home-screen widget.
+ */
+internal fun DrawScope.drawQalbStill(mood: NafsMood, stage: GrowthStage, resting: Boolean, lantern: Boolean) {
+    val shown = if (resting && mood.minHealth < NafsMood.STEADY.minHealth) NafsMood.STEADY else mood
+    drawIsland(0f, shown, nafsPalette(shown), stage.ordinal, resting, lantern, null, animate = false)
+}
+
 /** 0 to 1 and back over [period] seconds, eased like CSS ease-in-out. */
 private fun wave(t: Float, period: Float, delay: Float = 0f): Float = ((1 - cos(2 * PI * ((t + delay) / period))) / 2).toFloat()
 

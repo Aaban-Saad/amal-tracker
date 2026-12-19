@@ -63,6 +63,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.amaltracker.notify.canExactAlarm
 import app.amaltracker.notify.canNotify
 import app.amaltracker.notify.exactAlarmSettings
+import app.amaltracker.notify.TodayWidget
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.amaltracker.ui.amals.fieldColors
@@ -297,7 +301,12 @@ private fun ThemePicker() {
                     Column(
                         Modifier.weight(1f)
                             .then(if (on) Modifier.glassSelected(RoundedCornerShape(AmalRadii.Row)) else Modifier.glass(RoundedCornerShape(AmalRadii.Row)))
-                            .press(label = "${t.name} theme", role = Role.RadioButton, scale = 0.97f) { ThemeState.set(context, t) }
+                            .press(label = "${t.name} theme", role = Role.RadioButton, scale = 0.97f) {
+                                ThemeState.set(context, t)
+                                // The widget follows the theme too.
+                                val app = context.applicationContext
+                                CoroutineScope(Dispatchers.Default).launch { TodayWidget.refresh(app) }
+                            }
                             .semantics { selected = on }
                             .padding(8.dp),
                     ) {

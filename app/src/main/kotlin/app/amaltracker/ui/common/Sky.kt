@@ -177,6 +177,14 @@ private fun star(i: Int, h: Float, strength: Float): Triple<Offset, Float, Float
     ((0.35f + (i % 5) / 8f) * strength).coerceAtMost(1f),
 )
 
+/**
+ * The same scene drawn straight onto a canvas, for the home-screen widget,
+ * in the 390-wide space with [h] its height. Call inside a layer: the bottom
+ * fades out with DstOut.
+ */
+internal fun DrawScope.drawSkyScene(sky: Sky, h: Float, moon: Offset, moonR: Float, mosqueX: Float, mosqueY: Float, mosqueScale: Float) =
+    drawScene(sky, h, moon, moonR, mosqueX, h - mosqueY, mosqueScale, hillPaths(h))
+
 private class Hills(val back: Path, val mid: Path, val front: Path)
 
 /** The three hill lines of the template, with its smooth-curve joins written out. */
