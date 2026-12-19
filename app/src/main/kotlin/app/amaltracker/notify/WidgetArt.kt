@@ -107,7 +107,7 @@ object WidgetArt {
             val hs = size.height / k
             drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), Paint()) }
             scale(k, k, pivot = Offset.Zero) {
-                drawSkyScene(sky, hs, moon = Offset(214f, hs * 0.2f + 6f), moonR = 12f, mosqueX = 206f, mosqueY = 112f, mosqueScale = 0.6f)
+                drawSkyScene(sky, hs, moon = Offset(214f, hs * 0.2f + 6f), moonR = 12f, mosqueX = 206f, mosqueY = 112f, mosqueScale = if (H < 140f) 0f else 0.6f)
             }
             drawIntoCanvas { it.restore() }
 
@@ -129,10 +129,10 @@ object WidgetArt {
             val barTop = H - pad - barH
 
             // The tree on its island, on the right, standing on the bar.
-            val treeH = min(barTop + 6f, (W * 0.5f) * 320f / 300f)
+            val treeH = min(barTop, (W * 0.5f) * 320f / 300f)
             val treeW = treeH * 300f / 320f
             val treeX = W - treeW + 6f
-            val treeY = barTop + 8f - treeH
+            val treeY = barTop + 1f - treeH
             translate(treeX * d, treeY * d) {
                 scale(treeW * d / 300f, treeW * d / 300f, pivot = Offset.Zero) {
                     drawQalbStill(c.mood, c.stage, c.resting, c.stage.hasLantern)
@@ -178,7 +178,7 @@ object WidgetArt {
             val capW = min(76f, W * 0.24f)
             val capX = W - pad - 12f - capW
             val capY = barTop + barH / 2f - 3f
-            drawRoundRect(p.ink3.copy(alpha = 0.35f), Offset(capX * d, capY * d), Size(capW * d, 6f * d), CornerRadius(3f * d))
+            drawRoundRect(p.ink3.copy(alpha = if (p.isDark) 0.4f else 0.55f), Offset(capX * d, capY * d), Size(capW * d, 6f * d), CornerRadius(3f * d))
             val frac = (c.score ?: 0.0).toFloat().coerceIn(0f, 1f)
             if (frac > 0f) drawRoundRect(
                 Brush.horizontalGradient(listOf(p.accent, p.accent2), startX = capX * d, endX = (capX + capW) * d),
