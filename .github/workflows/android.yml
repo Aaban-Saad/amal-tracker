@@ -67,7 +67,7 @@ jobs:
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "Latest debug build" \
-            --notes "Debug APK built from main at ${GITHUB_SHA::7}. Replaced on every push to main. Download amal-tracker-debug.apk below and open it on your phone to install."
+            --notes "Debug APK built from main at ${GITHUB_SHA::7}, for testing. Replaced on every push to main. The app never offers it as an update; it offers tagged releases only. Download amal-tracker-debug.apk below and open it on your phone to install."
 
       - name: Build and publish release APK
         if: startsWith(github.ref, 'refs/tags/v')
@@ -83,9 +83,13 @@ jobs:
           test -n "$SIGNING_KEYSTORE" || { echo "Signing key missing; a release must be signed"; exit 1; }
           ./gradlew :app:assembleRelease --stacktrace
           cp app/build/outputs/apk/release/app-release.apk "amal-tracker-$GITHUB_REF_NAME.apk"
-          gh release create "$GITHUB_REF_NAME" "amal-tracker-$GITHUB_REF_NAME.apk" \
+          # amal-tracker.apk is the same file under a fixed name, so
+          # releases/latest/download/amal-tracker.apk always gets the newest version.
+          cp app/build/outputs/apk/release/app-release.apk amal-tracker.apk
+          # The app reads "Build N" (this APK's versionCode) to tell whether this release is newer.
+          gh release create "$GITHUB_REF_NAME" "amal-tracker-$GITHUB_REF_NAME.apk" amal-tracker.apk \
             --title "Amal Tracker $GITHUB_REF_NAME" \
-            --notes "Download amal-tracker-$GITHUB_REF_NAME.apk below and open it on your phone to install. It installs over earlier versions and keeps your data."
+            --notes "Download amal-tracker-$GITHUB_REF_NAME.apk below and open it on your phone to install. It installs over earlier versions and keeps your data. Build $GITHUB_RUN_NUMBER."
 
       - uses: actions/upload-artifact@v4
         if: failure()
