@@ -1,6 +1,9 @@
 package app.amaltracker.ui.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -89,8 +92,13 @@ fun OnboardingScreen(vm: MainViewModel) {
             val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             StatusBarIcons(dark = sky.light)
             SkyScene(sky, Modifier.fillMaxWidth().height(top + 430.dp), moon = Offset(312f, 120f), moonR = 22f, mosqueX = 58f, mosqueY = 96f)
+            // Fills the screen so the buttons sit at the bottom, but scrolls when the
+            // content is taller than the space left by the bars (3-button navigation
+            // takes twice the height of the gesture bar), so the last line stays visible.
+            BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            val minH = maxHeight
             Column(
-                Modifier.statusBarsPadding().navigationBarsPadding().padding(24.dp).fillMaxWidth(),
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minH).padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Spacer(Modifier.height(64.dp))
@@ -113,6 +121,7 @@ fun OnboardingScreen(vm: MainViewModel) {
                     style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp),
                 )
+            }
             }
         } else {
             StatusBarIcons(dark = !AmalColors.isDark)
