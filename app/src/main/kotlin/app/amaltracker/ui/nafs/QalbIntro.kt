@@ -82,7 +82,7 @@ private val PAGES = listOf(
     },
     IntroPage(
         "It only ever grows",
-        "Each day's score adds XP, and XP never goes down. From a seedling to a fruiting tree takes about a year of steady effort, " +
+        "While your tree is steady or better, each day's score adds XP, and XP never goes down. A wilting tree pauses its growth. From a seedling to a fruiting tree takes about a year of steady effort, " +
             "with a lantern once it's a young tree.",
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {

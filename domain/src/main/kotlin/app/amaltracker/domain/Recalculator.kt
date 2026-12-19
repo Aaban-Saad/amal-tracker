@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
 data class NafsState(
     /** 0 to 100, follows the last week of effort. */
     val health: Double = START_HEALTH,
-    /** Only grows. */
+    /** Only grows, and only while the tree is [GROW_MIN] or better (or the day is excused). */
     val xp: Long = 0,
     /** Days in a row at [OVERALL_STREAK_MIN] or more; excused and empty days keep it. */
     val overallStreak: Int = 0,
@@ -22,6 +22,8 @@ data class NafsState(
         const val START_HEALTH = 50.0
         const val OVERALL_STREAK_MIN = 0.7
         const val REVIVE_MIN = 0.6
+        /** Health the tree needs, after the day counts, to gain XP: Steady or better. */
+        const val GROW_MIN = 40
     }
 }
 
@@ -60,9 +62,12 @@ object Recalculator {
             excused -> prev.overallStreak
             else -> 0
         }
+        health = health.coerceIn(0.0, 100.0)
+        // Wilting and dormant trees pause their growth; excused days always grow (habit credit).
+        val grows = excused || health.roundToInt() >= NafsState.GROW_MIN
         return NafsState(
-            health = health.coerceIn(0.0, 100.0),
-            xp = prev.xp + (score * 100).roundToInt(),
+            health = health,
+            xp = prev.xp + if (grows) (score * 100).roundToInt() else 0,
             overallStreak = streak,
             goodRun = goodRun,
         )

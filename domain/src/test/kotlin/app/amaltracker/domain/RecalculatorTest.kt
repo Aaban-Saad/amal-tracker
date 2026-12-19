@@ -44,6 +44,24 @@ class RecalculatorTest {
     }
 
     @Test
+    fun xpOnlyGrowsWhileSteadyOrBetter() {
+        // Wilting before and after the day: no XP.
+        assertEquals(0L, Recalculator.step(NafsState(health = 30.0), 0.3, false).xp)
+        // Dormant: no XP.
+        assertEquals(0L, Recalculator.step(NafsState(health = 5.0), 0.1, false).xp)
+        // A good day that lifts a wilting tree to Steady earns its XP.
+        val lifted = Recalculator.step(NafsState(health = 30.0), 1.0, false)
+        assertTrue(lifted.health >= 40.0)
+        assertEquals(100L, lifted.xp)
+        // Steady but the day drops it to Wilting: no XP.
+        assertEquals(0L, Recalculator.step(NafsState(health = 41.0), 0.0, false).xp)
+        // Excused days always grow the tree, even while wilting.
+        assertEquals(70L, Recalculator.step(NafsState(health = 25.0), 0.7, true).xp)
+        // Steady: XP as usual.
+        assertEquals(50L, Recalculator.step(NafsState(health = 45.0), 0.5, false).xp)
+    }
+
+    @Test
     fun dormantTreeRevivesAfterThreeGoodDays() {
         var s = NafsState(health = 5.0)
         s = Recalculator.step(s, 0.65, false)

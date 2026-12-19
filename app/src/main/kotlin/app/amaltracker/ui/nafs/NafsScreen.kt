@@ -160,7 +160,7 @@ fun NafsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, liveSky: Sky,
                     MeterBar(1f, AmalColors.warm)
                 }
                 Text(
-                    "Next level at ${Levels.xpFor(level + 1)} XP. Each day adds its score as XP. Health follows your last week. " +
+                    "Next level at ${Levels.xpFor(level + 1)} XP. While health is 40 or more, each day adds its score as XP; below that, growth pauses. Health follows your last week. " +
                         "The tree never dies: at its lowest it rests under snow, and three days at 60% or more revive it.",
                     style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 12.dp),
                 )
