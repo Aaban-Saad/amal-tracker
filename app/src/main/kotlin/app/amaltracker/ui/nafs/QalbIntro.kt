@@ -107,7 +107,11 @@ private val PAGES = listOf(
 private fun Labelled(label: String, art: @Composable () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         art()
-        Text(label, style = MaterialTheme.typography.labelMedium, color = AmalColors.ink2, modifier = Modifier.padding(top = 4.dp))
+        // On a glass pill in full ink, so the label reads against any sky.
+        Text(
+            label, style = MaterialTheme.typography.labelMedium, color = AmalColors.ink, maxLines = 1,
+            modifier = Modifier.padding(top = 6.dp).glass(PillShape).padding(horizontal = 10.dp, vertical = 4.dp),
+        )
     }
 }
 
