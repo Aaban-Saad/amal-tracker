@@ -202,7 +202,35 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
     // Only an easier scale than your own needs a reason: home when yours is mosque.
     val needsReason = scale == SalahProfile.HOME && s.scale == SalahProfile.MOSQUE
 
-    AmalSheet(onDismiss) {
+    // No Save button: the log is saved when the sheet closes, whether by the
+    // close button, back, a swipe down or a tap outside. Clearing skips it.
+    val canSave = tier != null && (!needsReason || reason != null)
+    var closed by remember { mutableStateOf(false) }
+    val initialSunnah = log?.withSunnah ?: true
+    val initialScale = log?.scale?.let { SalahProfile.valueOf(it) } ?: s.scale
+    val initialReason = log?.scaleReason?.let { ScaleReason.valueOf(it) }
+    val initialTier = log?.tier?.let { SalahTier.valueOf(it) }
+    val saveAndClose: () -> Unit = {
+        if (!closed) {
+            closed = true
+            // Read the state afresh here, in case this runs from an older composition.
+            val t = tier
+            val sc = scale
+            val reasonNeeded = sc == SalahProfile.HOME && s.scale == SalahProfile.MOSQUE
+            val rs = if (reasonNeeded) reason else null
+            val changed = log == null || t != initialTier || prayedAt != initialAt || sunnah != initialSunnah ||
+                scale != initialScale || rs != initialReason
+            if (t != null && (!reasonNeeded || rs != null) && changed) {
+                val id = card.amal.id
+                val at = prayedAt
+                val sn = sunnah
+                vm.act { setSalah(id, date, t, at, sn, sc, rs) }
+            }
+            onDismiss()
+        }
+    }
+
+    AmalSheet(saveAndClose) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OrbWell(card.amal.category, card.prayer, size = 56.dp)
             Column {
@@ -308,23 +336,27 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
             }
         }
 
-        Spacer(Modifier.height(16.dp))
-        PrimaryButton("Save", enabled = tier != null && (!needsReason || reason != null)) {
-            val t = tier ?: return@PrimaryButton
-            val id = card.amal.id
-            val at = prayedAt
-            val sc = scale
-            val rs = if (needsReason) reason else null
-            val sn = sunnah
-            vm.act { setSalah(id, date, t, at, sn, sc, rs) }
-            onDismiss()
-        }
+        Spacer(Modifier.height(14.dp))
+        Text(
+            when {
+                tier == null -> "Pick how you prayed. It saves when you close this."
+                needsReason && reason == null -> "Pick a reason for the scale, or this won't be saved."
+                else -> "Saved when you close this."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = if (tier != null && !canSave) AmalColors.warm else AmalColors.ink2,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+        )
         if (log != null) {
             Spacer(Modifier.height(8.dp))
             SecondaryButton("Clear this log", color = AmalColors.ink2) {
-                val id = card.amal.id
-                vm.act { clear(id, date) }
-                onDismiss()
+                if (!closed) {
+                    closed = true
+                    val id = card.amal.id
+                    vm.act { clear(id, date) }
+                    onDismiss()
+                }
             }
         }
     }
