@@ -7,10 +7,10 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<meta name="description" content="Amal Tracker is a free Android app for logging salah and daily amals, growing your Qalb tree, and encouraging each other in small groups, fairly.">
+<meta name="description" content="Amal Tracker is a free Android app, in English and Bangla, for logging salah and daily amals, with a live prayer timer and Qibla compass, a growing Qalb tree, and small groups scored fairly.">
 <meta property="og:title" content="Amal Tracker">
 <meta property="og:description" content="Log your salah and daily amals, grow your Qalb tree, and encourage each other in small groups.">
-<meta property="og:image" content="https://aaban-saad.github.io/amal-tracker/assets/today-isha.jpg">
+<meta property="og:image" content="https://aaban-saad.github.io/amal-tracker/assets/today-waqt.jpg">
 <meta name="theme-color" content="#0B0E2A">
 <style>
   @font-face { font-family: Outfit; font-weight: 400; src: url(assets/outfit_regular.ttf) format("truetype"); font-display: swap; }
@@ -180,6 +180,9 @@
                           background: var(--accent); color: var(--on-accent); font-weight: 700; margin-bottom: 12px; }
   .steps h3 { margin: 0 0 6px; font-size: 18px; } .steps p { margin: 0; color: var(--ink2); font-size: 15px; }
 
+  .widget-shot { border-radius: 22px; box-shadow: 0 16px 40px rgba(0,0,0,.35); }
+  .trio { grid-template-columns: repeat(3, 1fr); }
+  .bn { font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif; }
   .final { text-align: center; padding: 60px 30px; margin-top: 10px; }
   .final .ctas { justify-content: center; margin-top: 24px; }
 
@@ -200,7 +203,7 @@
     .split, .split.rev { grid-template-columns: 1fr; gap: 34px; }
     .split.rev .phone { order: 2; }
     .cards, .steps { grid-template-columns: 1fr; }
-    .tiers, .duo { grid-template-columns: 1fr; }
+    .tiers, .duo, .trio { grid-template-columns: 1fr; }
     .themes { grid-template-columns: 1fr 1fr; }
     .orb { right: 8%; top: 80px; width: 64px; height: 64px; }
   }
@@ -233,6 +236,7 @@
       </a>
       <div class="links">
         <a href="#features">Features</a>
+        <a href="#qibla">Qibla</a>
         <a href="#groups">Groups</a>
         <a href="#themes">Themes</a>
         <a class="keep" href="privacy/">Privacy</a>
@@ -241,7 +245,7 @@
 
     <div class="hero-grid">
       <div>
-        <span class="eyebrow"><b>Free</b> · Android · No ads</span>
+        <span class="eyebrow"><b>Free</b> · Android · English &amp; <span class="bn">বাংলা</span> · No ads</span>
         <h1>Every amal<br>grows a <em>leaf</em>.</h1>
         <p class="lead">Log your salah and daily good deeds, watch your Qalb tree grow, and encourage the people you love in small groups. Scored fairly, whether you pray at the mosque or at home.</p>
         <div class="ctas">
@@ -255,7 +259,7 @@
       </div>
       <div class="phones">
         <div class="phone p2"><img src="assets/qalb.jpg" alt="The Qalb tree screen: a seedling on a floating island, mood Steady" width="540" height="1212"></div>
-        <div class="phone p1"><img src="assets/today-isha.jpg" alt="The Today screen in the Isha theme, showing today's score, the five daily prayers and more amals" width="540" height="1212"></div>
+        <div class="phone p1"><img src="assets/today-waqt.jpg" alt="The Today screen: a live timer shows 1:01:36 left until Dhuhr ends, with each prayer's start and end time, sunrise and sunset" width="540" height="1212"></div>
       </div>
     </div>
   </div>
@@ -268,7 +272,7 @@
       <div class="reveal">
         <span class="kicker">Built around salah</span>
         <h2>Your five prayers, one tap each.</h2>
-        <p class="sub">Tap a prayer and pick how you prayed it. The app knows the prayer times for your city and gives more credit for praying early and in jama'ah.</p>
+        <p class="sub">A live timer counts down to the end of the current prayer's time, and each prayer shows when it starts and ends, with sunrise and sunset. Tap a prayer and pick how you prayed it. It saves as soon as you close it, and you get more credit for praying early and in jama'ah.</p>
         <div class="tiers">
           <div class="glass">
             <h3>🕌 Mosque profile</h3>
@@ -281,14 +285,40 @@
           <div class="glass">
             <h3>🏠 Home profile</h3>
             <div class="tier"><b>Early in its time (first quarter, up to 1 hour), with sunnah</b><span>100%</span><div class="bar"><i style="width:100%"></i></div></div>
-            <div class="tier"><span>Within its time</span><span>80%</span><div class="bar"><i style="width:80%"></i></div></div>
-            <div class="tier"><span>Late in its time</span><span>60%</span><div class="bar"><i style="width:60%"></i></div></div>
+            <div class="tier"><span>On time, within its time</span><span>80%</span><div class="bar"><i style="width:80%"></i></div></div>
+            <div class="tier"><span>Late in its time (last quarter, up to 30 minutes)</span><span>60%</span><div class="bar"><i style="width:60%"></i></div></div>
             <div class="tier"><span>Qada</span><span>0%</span><div class="bar"><i style="width:0%"></i></div></div>
           </div>
         </div>
-        <ul class="pills"><li>Prayer times for your city</li><li>Hijri date</li><li>Witr and tahajjud</li><li>Fix the last 3 days</li></ul>
+        <ul class="pills"><li>Live waqt timer</li><li>Start and end times</li><li>Sunrise and sunset</li><li>Prayer times for your city</li><li>Hijri date</li><li>Witr and tahajjud</li><li>Fix the last 3 days</li></ul>
       </div>
       <div class="phone reveal"><img src="assets/today-list.jpg" alt="Today list in the Fajr theme with salah, Witr, Tahajjud, Quran reading, Surah Al-Kahf and azkar" width="540" height="1212" loading="lazy"></div>
+    </div>
+  </section>
+
+  <!-- qibla -->
+  <section id="qibla">
+    <div class="wrap split rev">
+      <div class="phone reveal"><img src="assets/qibla-compass.jpg" alt="The Qibla compass saying You're facing the Qibla, 278 degrees west, 5,172 km to Makkah" width="540" height="1212" loading="lazy"></div>
+      <div class="reveal">
+        <span class="kicker">Qibla compass</span>
+        <h2>Find the Qibla wherever you are.</h2>
+        <p class="sub">Open the compass from Today or from Prayer times. Turn until the Kaaba reaches the mark at the top, and the app tells you when you're facing the Qibla. It also shows the bearing from north and how far you are from Makkah.</p>
+        <ul class="pills"><li>Works offline</li><li>Bearing from your city</li><li>Distance to Makkah</li><li>Tips for a true reading</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- bangla -->
+  <section class="glowbg">
+    <div class="wrap split">
+      <div class="reveal">
+        <span class="kicker">English and <span class="bn">বাংলা</span></span>
+        <h2>In your own language.</h2>
+        <p class="sub">The whole app is in English and Bangla, from the Today screen to groups, stats and your Qalb tree. Pick one the first time you open the app, and switch any time from Profile. Dates, the Hijri month and the widgets follow along.</p>
+        <p class="quote glass bn" lang="bn">আসসালামু আলাইকুম। আজকের নামাজ, আমল আর আপনার কলব গাছ, সবই বাংলায়।</p>
+      </div>
+      <div class="phone reveal"><img src="assets/today-bangla.jpg" alt="The Today screen in Bangla, with the prayer countdown, prayer times, sunrise and sunset" width="540" height="1212" loading="lazy"></div>
     </div>
   </section>
 
@@ -367,13 +397,14 @@
   <section>
     <div class="wrap">
       <div class="reveal">
-        <span class="kicker">Reminders and widget</span>
+        <span class="kicker">Reminders and widgets</span>
         <h2>A gentle nudge, right on time.</h2>
         <p class="sub">Set a reminder for any amal, at a clock time or a few minutes around a prayer. Amals you've done or are excused from stay quiet.</p>
       </div>
-      <div class="duo">
+      <div class="duo trio">
         <div class="glass reveal"><h3>Reminders</h3><p>Tap the notification to log it straight away.</p><img src="assets/reminder.jpg" alt="A Morning azkar reminder notification: Tap to log it" loading="lazy"></div>
         <div class="glass reveal"><h3>Home-screen widget</h3><p>Today's score, how many amals are done and what's left, without opening the app.</p><img src="assets/widget.jpg" alt="Widget showing Today 23%, 2 of 12 done, and the amals left" loading="lazy"></div>
+        <div class="glass reveal"><h3>Prayer times widget</h3><p>A live countdown to the end of the current prayer, all five times with when each ends, and sunrise and sunset.</p><img class="widget-shot" src="assets/prayer-widget.jpg" alt="Prayer times widget: Dhuhr ends in 1:00:34, the five prayer times, sunrise 6:36 AM and sunset 5:16 PM" width="720" height="440" loading="lazy"></div>
       </div>
     </div>
   </section>
@@ -394,8 +425,11 @@
       </div>
 
       <div class="gallery reveal" aria-label="Screenshots">
+        <figure><div class="phone"><img src="assets/today-waqt.jpg" alt="Today with the live prayer timer" loading="lazy"></div><figcaption>Today · prayer timer</figcaption></figure>
         <figure><div class="phone"><img src="assets/today-isha.jpg" alt="Today, Isha theme" loading="lazy"></div><figcaption>Today · Isha</figcaption></figure>
         <figure><div class="phone"><img src="assets/today-fajr.jpg" alt="Today, Fajr theme" loading="lazy"></div><figcaption>Today · Fajr</figcaption></figure>
+        <figure><div class="phone"><img src="assets/qibla-compass.jpg" alt="Qibla compass" loading="lazy"></div><figcaption>Qibla compass</figcaption></figure>
+        <figure><div class="phone"><img src="assets/today-bangla.jpg" alt="Today in Bangla" loading="lazy"></div><figcaption>Today · বাংলা</figcaption></figure>
         <figure><div class="phone"><img src="assets/qalb.jpg" alt="Qalb tree" loading="lazy"></div><figcaption>Qalb tree</figcaption></figure>
         <figure><div class="phone"><img src="assets/group-board.jpg" alt="Group leaderboard" loading="lazy"></div><figcaption>Group board</figcaption></figure>
         <figure><div class="phone"><img src="assets/stats.jpg" alt="Stats" loading="lazy"></div><figcaption>Stats</figcaption></figure>
@@ -430,7 +464,7 @@
       <div class="steps">
         <div class="glass reveal"><h3>Download</h3><p>Tap <b>Download for Android</b> on your phone to get the APK file.</p></div>
         <div class="glass reveal"><h3>Allow the install</h3><p>Open the file. If Android asks, allow your browser to install apps, then tap <b>Install</b>.</p></div>
-        <div class="glass reveal"><h3>Set up</h3><p>Pick mosque or home, your city for prayer times, and your amals. Sign in later to join a group.</p></div>
+        <div class="glass reveal"><h3>Set up</h3><p>Pick English or Bangla, mosque or home, your city for prayer times, and your amals. Sign in later to join a group.</p></div>
       </div>
 
       <div class="final glass reveal">
