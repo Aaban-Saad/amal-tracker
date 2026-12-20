@@ -127,7 +127,7 @@ private fun Compass(lat: Double, lon: Double, place: String?) {
     // Turn the dial the short way round: keep an unwrapped angle so 359° to 1° is a 2° step.
     val last = remember { DoubleArray(1) }
     last[0] += Qibla.turn(last[0], -(heading ?: 0.0))
-    val dial by animateFloatAsState(last[0].toFloat(), spring(stiffness = Spring.StiffnessLow), label = "dial")
+    val dial by animateFloatAsState(last[0].toFloat(), spring(stiffness = Spring.StiffnessMediumLow), label = "dial")
     val glow by animateFloatAsState(if (aligned) 1f else 0f, tween(300), label = "glow")
 
     val turn = heading?.let { Qibla.turn(it, bearing) }
@@ -144,7 +144,7 @@ private fun Compass(lat: Double, lon: Double, place: String?) {
         color = if (aligned) AmalColors.accent else AmalColors.ink,
     )
     Text(
-        if (reading.hasSensor) tr("Turn until the Kaaba reaches the mark at the top.") else tr("This phone has no compass sensor. Face {0}° clockwise from north ({1}).", bearing.roundToInt(), Qibla.point(bearing)),
+        if (aligned) tr("Hold this direction.") else if (reading.hasSensor) tr("Turn until the Kaaba reaches the mark at the top.") else tr("This phone has no compass sensor. Face {0}° clockwise from north ({1}).", bearing.roundToInt(), Qibla.point(bearing)),
         style = MaterialTheme.typography.bodyMedium, color = AmalColors.ink2, textAlign = TextAlign.Center,
         modifier = Modifier.padding(top = 4.dp),
     )
@@ -300,7 +300,7 @@ private fun rememberHeading(lat: Double, lon: Double): Reading {
             val deg = Math.toDegrees(angles[0].toDouble()) + declination
             val rad = Math.toRadians(deg)
             // Low-pass on the unit vector, so 359° and 1° average to 0°, not 180°.
-            val k = if (started) 0.18 else 1.0
+            val k = if (started) 0.3 else 1.0
             sx += k * (cos(rad) - sx)
             sy += k * (sin(rad) - sy)
             started = true

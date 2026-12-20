@@ -681,6 +681,7 @@ val BN: Map<String, String> = hashMapOf(
     "This phone has no compass sensor. Face {0}° clockwise from north ({1})." to "এই ফোনে কম্পাস সেন্সর নেই। উত্তর থেকে ঘড়ির কাঁটার দিকে {0}° ({1}) মুখ করুন।",
     "Compass needs calibrating" to "কম্পাস ক্যালিব্রেট করা দরকার",
     "Move the phone in a figure 8 a few times, away from metal and magnets." to "ধাতু ও চুম্বক থেকে দূরে ফোনটি কয়েকবার 8-এর মতো করে ঘোরান।",
+    "Hold this direction." to "এই দিকেই থাকুন।",
     "Qibla from north" to "উত্তর থেকে কিবলা",
     "to Makkah" to "মক্কা পর্যন্ত",
     "For a true reading" to "সঠিক দিক পেতে",
