@@ -72,9 +72,9 @@
             android:orientation="vertical"
             android:paddingVertical="6dp">
 
-            <TextView android:id="@+id/pw_n0" style="@style/WidgetCell" android:text="Fajr" android:textColor="#FFF5F3FF" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
-            <TextView android:id="@+id/pw_s0" style="@style/WidgetCell" android:text="5:16" android:textColor="#FFF5F3FF" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
-            <TextView android:id="@+id/pw_e0" style="@style/WidgetCell" android:text="to 6:36" android:textColor="#FFB9B5DA" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
+            <TextView android:id="@+id/pw_n0" style="@style/WidgetCell" android:text="Fajr" android:textColor="#FFF5F3FF" android:autoSizeMaxTextSize="12sp" android:layout_height="18dp" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
+            <TextView android:id="@+id/pw_s0" style="@style/WidgetCell" android:text="5:16" android:textColor="#FFF5F3FF" android:autoSizeMaxTextSize="14sp" android:layout_height="20dp" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
+            <TextView android:id="@+id/pw_e0" style="@style/WidgetCell" android:text="to 6:36" android:textColor="#FFB9B5DA" android:autoSizeMaxTextSize="11sp" android:layout_height="17dp" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/pw_c1"
@@ -86,9 +86,9 @@
             android:orientation="vertical"
             android:paddingVertical="6dp" android:background="@drawable/widget_now">
 
-            <TextView android:id="@+id/pw_n1" style="@style/WidgetCell" android:text="Dhuhr" android:textColor="#FFF5F3FF" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
-            <TextView android:id="@+id/pw_s1" style="@style/WidgetCell" android:text="11:57" android:textColor="#FFF5F3FF" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
-            <TextView android:id="@+id/pw_e1" style="@style/WidgetCell" android:text="to 3:40" android:textColor="#FFB9B5DA" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
+            <TextView android:id="@+id/pw_n1" style="@style/WidgetCell" android:text="Dhuhr" android:textColor="#FFF5F3FF" android:autoSizeMaxTextSize="12sp" android:layout_height="18dp" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
+            <TextView android:id="@+id/pw_s1" style="@style/WidgetCell" android:text="11:57" android:textColor="#FFF5F3FF" android:autoSizeMaxTextSize="14sp" android:layout_height="20dp" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
+            <TextView android:id="@+id/pw_e1" style="@style/WidgetCell" android:text="to 3:40" android:textColor="#FFB9B5DA" android:autoSizeMaxTextSize="11sp" android:layout_height="17dp" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/pw_c2"
@@ -100,9 +100,9 @@
             android:orientation="vertical"
             android:paddingVertical="6dp">
 
-            <TextView android:id="@+id/pw_n2" style="@style/WidgetCell" android:text="Asr" android:textColor="#FFF5F3FF" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
-            <TextView android:id="@+id/pw_s2" style="@style/WidgetCell" android:text="3:40" android:textColor="#FFF5F3FF" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
-            <TextView android:id="@+id/pw_e2" style="@style/WidgetCell" android:text="to 5:15" android:textColor="#FFB9B5DA" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
+            <TextView android:id="@+id/pw_n2" style="@style/WidgetCell" android:text="Asr" android:textColor="#FFF5F3FF" android:autoSizeMaxTextSize="12sp" android:layout_height="18dp" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
+            <TextView android:id="@+id/pw_s2" style="@style/WidgetCell" android:text="3:40" android:textColor="#FFF5F3FF" android:autoSizeMaxTextSize="14sp" android:layout_height="20dp" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
+            <TextView android:id="@+id/pw_e2" style="@style/WidgetCell" android:text="to 5:15" android:textColor="#FFB9B5DA" android:autoSizeMaxTextSize="11sp" android:layout_height="17dp" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/pw_c3"
@@ -114,9 +114,9 @@
             android:orientation="vertical"
             android:paddingVertical="6dp">
 
-            <TextView android:id="@+id/pw_n3" style="@style/WidgetCell" android:text="Maghrib" android:textColor="#FFF5F3FF" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
-            <TextView android:id="@+id/pw_s3" style="@style/WidgetCell" android:text="5:15" android:textColor="#FFF5F3FF" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
-            <TextView android:id="@+id/pw_e3" style="@style/WidgetCell" android:text="to 6:35" android:textColor="#FFB9B5DA" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
+            <TextView android:id="@+id/pw_n3" style="@style/WidgetCell" android:text="Maghrib" android:textColor="#FFF5F3FF" android:autoSizeMaxTextSize="12sp" android:layout_height="18dp" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
+            <TextView android:id="@+id/pw_s3" style="@style/WidgetCell" android:text="5:15" android:textColor="#FFF5F3FF" android:autoSizeMaxTextSize="14sp" android:layout_height="20dp" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
+            <TextView android:id="@+id/pw_e3" style="@style/WidgetCell" android:text="to 6:35" android:textColor="#FFB9B5DA" android:autoSizeMaxTextSize="11sp" android:layout_height="17dp" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/pw_c4"
@@ -128,9 +128,9 @@
             android:orientation="vertical"
             android:paddingVertical="6dp">
 
-            <TextView android:id="@+id/pw_n4" style="@style/WidgetCell" android:text="Isha" android:textColor="#FFF5F3FF" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
-            <TextView android:id="@+id/pw_s4" style="@style/WidgetCell" android:text="6:35" android:textColor="#FFF5F3FF" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
-            <TextView android:id="@+id/pw_e4" style="@style/WidgetCell" android:text="to 5:17" android:textColor="#FFB9B5DA" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
+            <TextView android:id="@+id/pw_n4" style="@style/WidgetCell" android:text="Isha" android:textColor="#FFF5F3FF" android:autoSizeMaxTextSize="12sp" android:layout_height="18dp" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
+            <TextView android:id="@+id/pw_s4" style="@style/WidgetCell" android:text="6:35" android:textColor="#FFF5F3FF" android:autoSizeMaxTextSize="14sp" android:layout_height="20dp" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
+            <TextView android:id="@+id/pw_e4" style="@style/WidgetCell" android:text="to 5:17" android:textColor="#FFB9B5DA" android:autoSizeMaxTextSize="11sp" android:layout_height="17dp" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
         </LinearLayout>
     </LinearLayout>
 

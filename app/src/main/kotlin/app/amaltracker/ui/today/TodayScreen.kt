@@ -136,7 +136,9 @@ fun TodayScreen(
     val minute by remember { derivedStateOf { clock.value.truncatedTo(ChronoUnit.MINUTES) } }
     val today = s.today(minute)
     var dateText by rememberSaveable { mutableStateOf(today.toString()) }
-    val date = LocalDate.parse(dateText).coerceIn(s.startDate, today)
+    // The amal day can be a day before the start date (a city whose Fajr comes later than here): never let the range invert.
+    val first = minOf(s.startDate, today)
+    val date = LocalDate.parse(dateText).coerceIn(first, today)
     val model = remember(s, date, cache, minute) { buildToday(s, date, cache) }
     var salahFor by remember { mutableStateOf<SalahCard?>(null) }
     var countFor by remember { mutableStateOf<AmalRow?>(null) }
@@ -146,7 +148,7 @@ fun TodayScreen(
 
     SkyColumn(sky, 330.dp) {
         Hero(s, model, sky, clock, onNewAmal = onNewAmal, onCalendar = { showCalendar = true }, onOpenQalb = onOpenQalb, onQibla = onQibla)
-        DateStrip(s.startDate, today, date, cache) { dateText = it.toString() }
+        DateStrip(first, today, date, cache) { dateText = it.toString() }
 
         update?.let { u ->
             UpdatePromptCard(
@@ -231,7 +233,7 @@ fun TodayScreen(
         CountSheet(row, date, vm, onDismiss = { countFor = null })
     }
     if (showCalendar) {
-        JumpToDateDialog(s.startDate, today, date, onPick = { dateText = it.toString() }, onDismiss = { showCalendar = false })
+        JumpToDateDialog(first, today, date, onPick = { dateText = it.toString() }, onDismiss = { showCalendar = false })
     }
 }
 
