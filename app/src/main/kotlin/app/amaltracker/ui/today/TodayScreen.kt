@@ -105,7 +105,8 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
-private val DAY_TITLE: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEEE, d MMM", app.amaltracker.i18n.I18n.locale)
+// Bangla weekday names are long: the short one keeps the header date on one line.
+private val DAY_TITLE: DateTimeFormatter get() = DateTimeFormatter.ofPattern(if (app.amaltracker.i18n.I18n.lang == app.amaltracker.i18n.Lang.BN) "EEE, d MMM" else "EEEE, d MMM", app.amaltracker.i18n.I18n.locale)
 private val STRIP_DOW: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE", app.amaltracker.i18n.I18n.locale)
 private val DOW: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEEE", app.amaltracker.i18n.I18n.locale)
 
@@ -340,7 +341,8 @@ private fun ScoreBlock(m: TodayModel, sky: Sky, modifier: Modifier) {
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SkyPill(sky, Glyph.Flame, if (m.streak == 1) tr("1 day") else tr("{0} days", m.streak))
-            SkyPill(sky, Glyph.Leaf, tr("{0} of {1}", m.done, m.due))
+            // "3/17" in Bangla, so all three pills fit on one line.
+            SkyPill(sky, Glyph.Leaf, if (app.amaltracker.i18n.I18n.lang == app.amaltracker.i18n.Lang.BN) "${m.done}/${m.due}" else tr("{0} of {1}", m.done, m.due))
             SkyPill(sky, Glyph.Star, tr("Level {0}", m.level))
         }
     }

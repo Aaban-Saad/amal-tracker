@@ -288,11 +288,23 @@ private fun Reminders(s: Snapshot) {
     }
 }
 
+/** "5 min ago", in the app's language. */
+private fun ago(ms: Long): String {
+    val min = ((System.currentTimeMillis() - ms) / 60_000).coerceAtLeast(0)
+    return when {
+        min < 1 -> tr("just now")
+        min < 60 -> tr("{0} min ago", min)
+        min < 60 * 24 -> if (min / 60 == 1L) tr("1 hour ago") else tr("{0} hours ago", min / 60)
+        min / (60 * 24) == 1L -> tr("1 day ago")
+        else -> tr("{0} days ago", min / (60 * 24))
+    }
+}
+
 private fun syncLine(s: SyncStatus): String = when {
     s.running -> tr("Syncing…")
     s.error != null -> tr("Couldn't sync: {0}. Tap to retry.", s.error.take(80))
     s.pending > 0 -> tr("{0} changes waiting to upload", s.pending)
-    s.lastSync != null -> tr("Up to date · ") + DateUtils.getRelativeTimeSpanString(s.lastSync)
+    s.lastSync != null -> tr("Up to date · ") + ago(s.lastSync)
     else -> tr("Tap to sync now")
 }
 

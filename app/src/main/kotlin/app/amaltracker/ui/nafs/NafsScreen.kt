@@ -138,7 +138,7 @@ fun NafsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, liveSky: Sky,
 
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             NafsMood.entries.forEach { m ->
-                Chip(m.name.lowercase().replaceFirstChar { it.uppercase() }, preview == m) { preview = if (preview == m) null else m; previewStage = null }
+                Chip(tr(m.name.lowercase().replaceFirstChar { it.uppercase() }), preview == m) { preview = if (preview == m) null else m; previewStage = null }
             }
         }
         Column(Modifier.padding(horizontal = 16.dp)) {
@@ -175,7 +175,7 @@ fun NafsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, liveSky: Sky,
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatTile(Glyph.Flame, "${latest?.overallStreak ?: 0}", tr("day streak"), Modifier.weight(1f))
                 StatTile(Glyph.Star, "${data?.bestDayStreak ?: 0}", tr("best streak"), Modifier.weight(1f))
-                StatTile(Glyph.Trophy, "${data?.badges?.count { it.earned } ?: 0}", "badges", Modifier.weight(1f))
+                StatTile(Glyph.Trophy, "${data?.badges?.count { it.earned } ?: 0}", tr("badges"), Modifier.weight(1f))
             }
 
             SectionTitle(tr("Badges"), trailing = tr("Judged on your best runs"))
