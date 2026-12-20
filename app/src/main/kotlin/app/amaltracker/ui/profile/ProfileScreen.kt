@@ -67,6 +67,7 @@ import app.amaltracker.notify.canExactAlarm
 import app.amaltracker.notify.canNotify
 import app.amaltracker.notify.exactAlarmSettings
 import app.amaltracker.notify.TodayWidget
+import app.amaltracker.notify.PrayerWidget
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -137,7 +138,7 @@ fun ProfileScreen(s: Snapshot, xp: Long, vm: MainViewModel, sky: Sky, onMyAmals:
                 I18n.set(langContext, l)
                 // The widget speaks the same language.
                 val app = langContext.applicationContext
-                CoroutineScope(Dispatchers.Default).launch { TodayWidget.refresh(app); app.amaltracker.notify.PrayerWidget.refresh(app) }
+                CoroutineScope(Dispatchers.Default).launch { TodayWidget.refresh(app); PrayerWidget.refresh(app) }
             }
 
             SectionTitle(tr("Account"))
@@ -330,7 +331,7 @@ private fun ThemePicker() {
                                 ThemeState.set(context, t)
                                 // The widget follows the theme too.
                                 val app = context.applicationContext
-                                CoroutineScope(Dispatchers.Default).launch { TodayWidget.refresh(app); app.amaltracker.notify.PrayerWidget.refresh(app) }
+                                CoroutineScope(Dispatchers.Default).launch { TodayWidget.refresh(app); PrayerWidget.refresh(app) }
                             }
                             .semantics { selected = on }
                             .padding(8.dp),
