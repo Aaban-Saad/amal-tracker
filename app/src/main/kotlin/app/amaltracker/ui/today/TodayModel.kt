@@ -64,6 +64,8 @@ data class SalahCard(
     val excused: Boolean,
     /** Today's prayer whose time hasn't begun yet. */
     val upcoming: Boolean = false,
+    /** When its time runs out. */
+    val end: LocalDateTime? = null,
 )
 
 data class AmalRow(
@@ -138,7 +140,7 @@ fun buildToday(s: Snapshot, date: LocalDate, cache: Map<LocalDate, DayScoreEntit
                 date == today && start != null && end != null && now < end -> tr("Now") to false
                 else -> tr("Log") to false
             }
-            salah += SalahCard(a, p, start, log, status, good, date == today && start != null && end != null && now >= start && now < end, excused, date == today && start != null && now < start)
+            salah += SalahCard(a, p, start, log, status, good, date == today && start != null && end != null && now >= start && now < end, excused, date == today && start != null && now < start, end)
             if (r.required) { due++; if (f > 0) done++ }
             continue
         }
@@ -217,6 +219,17 @@ fun displayHealth(cache: Map<LocalDate, DayScoreEntity>, date: LocalDate, today:
         date == today -> maxOf(app.amaltracker.domain.NafsState.START_HEALTH, cur)
         else -> cur
     }
+}
+
+/** The prayer whose time is running now, or, between Sunrise and Dhuhr, the one coming next. */
+data class Waqt(val prayer: Prayer, val start: LocalDateTime, val end: LocalDateTime, val current: Boolean, val lateStart: LocalDateTime?)
+
+fun waqtAt(times: DayPrayerTimes, now: LocalDateTime): Waqt? {
+    Prayer.entries.firstOrNull { now >= times.start(it) && now < times.end(it) }?.let {
+        return Waqt(it, times.start(it), times.end(it), true, app.amaltracker.domain.SalahTiers.lateStart(it, times))
+    }
+    val next = Prayer.entries.firstOrNull { now < times.start(it) } ?: return null
+    return Waqt(next, times.start(next), times.end(next), false, null)
 }
 
 private fun untilText(now: LocalDateTime, start: LocalDateTime): String {

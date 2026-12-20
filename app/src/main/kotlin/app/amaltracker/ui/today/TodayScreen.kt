@@ -47,6 +47,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import app.amaltracker.domain.DayPrayerTimes
+import app.amaltracker.ui.common.Orb
+import java.time.Duration
+import java.time.LocalDateTime
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
@@ -119,10 +129,14 @@ fun TodayScreen(
     onNewAmal: () -> Unit,
     onOpenQalb: () -> Unit,
 ) {
-    val today = s.today()
+    // One tick a second, only while Today is on screen. The page itself rebuilds once a minute
+    // (so "in 2h 5m" and "Now" stay right); only the waqt timer reads every tick.
+    val clock = remember(s) { secondTicks(s::now) }.collectAsStateWithLifecycle(initialValue = s.now())
+    val minute by remember { derivedStateOf { clock.value.truncatedTo(ChronoUnit.MINUTES) } }
+    val today = s.today(minute)
     var dateText by rememberSaveable { mutableStateOf(today.toString()) }
     val date = LocalDate.parse(dateText).coerceIn(s.startDate, today)
-    val model = remember(s, date, cache) { buildToday(s, date, cache) }
+    val model = remember(s, date, cache, minute) { buildToday(s, date, cache) }
     var salahFor by remember { mutableStateOf<SalahCard?>(null) }
     var countFor by remember { mutableStateOf<AmalRow?>(null) }
     var showCalendar by remember { mutableStateOf(false) }
@@ -130,7 +144,7 @@ fun TodayScreen(
     val uri = LocalUriHandler.current
 
     SkyColumn(sky, 330.dp) {
-        Hero(s, model, sky, onNewAmal = onNewAmal, onCalendar = { showCalendar = true }, onOpenQalb = onOpenQalb)
+        Hero(s, model, sky, clock, onNewAmal = onNewAmal, onCalendar = { showCalendar = true }, onOpenQalb = onOpenQalb)
         DateStrip(s.startDate, today, date, cache) { dateText = it.toString() }
 
         update?.let { u ->
@@ -272,7 +286,7 @@ private fun plusOne(row: AmalRow, date: LocalDate, vm: MainViewModel): (() -> Un
  * the left, and the qalb tree floating over the hills on the right.
  */
 @Composable
-private fun Hero(s: Snapshot, m: TodayModel, sky: Sky, onNewAmal: () -> Unit, onCalendar: () -> Unit, onOpenQalb: () -> Unit) {
+private fun Hero(s: Snapshot, m: TodayModel, sky: Sky, clock: State<LocalDateTime>, onNewAmal: () -> Unit, onCalendar: () -> Unit, onOpenQalb: () -> Unit) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Box(Modifier.fillMaxWidth().height(top + 330.dp)) {
         SkyScene(sky, Modifier.fillMaxSize(), moon = Offset(214f, 146f), moonR = 16f, mosqueX = 200f, mosqueY = 120f, mosqueScale = 0.72f)
@@ -299,7 +313,12 @@ private fun Hero(s: Snapshot, m: TodayModel, sky: Sky, onNewAmal: () -> Unit, on
             NafsIsland(mood = mood, modifier = Modifier.fillMaxWidth(), stage = stage, resting = m.excusedDay, lantern = stage.hasLantern)
         }
 
-        ScoreBlock(m, sky, Modifier.padding(start = 20.dp, top = top + 84.dp).width(170.dp))
+        val times = m.times
+        if (m.isToday && times != null) {
+            WaqtBlock(m, times, clock, sky, Modifier.padding(start = 20.dp, top = top + 84.dp).width(190.dp))
+        } else {
+            ScoreBlock(m, sky, Modifier.padding(start = 20.dp, top = top + 84.dp).width(170.dp))
+        }
     }
 }
 
@@ -333,30 +352,122 @@ private fun ScoreBlock(m: TodayModel, sky: Sky, modifier: Modifier) {
                 m.score >= 0.999 -> tr("A full day. Alhamdulillah.")
                 m.excusedDay -> tr("Rest is part of the path.")
                 m.score >= 0.75 -> tr("A strong day so far.")
-                m.score >= 0.45 -> tr("A steady day.")
-                else -> tr("Every amal grows a leaf.")
+                else -> tr("A steady day.")
             },
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = sky.ink,
             modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SkyPill(sky, Glyph.Flame, if (m.streak == 1) tr("1 day") else tr("{0} days", m.streak))
-            // "3/17" in Bangla, so all three pills fit on one line.
-            SkyPill(sky, Glyph.Leaf, if (app.amaltracker.i18n.I18n.lang == app.amaltracker.i18n.Lang.BN) "${m.done}/${m.due}" else tr("{0} of {1}", m.done, m.due))
-            SkyPill(sky, Glyph.Star, tr("Level {0}", m.level))
+        ChipRow(m, sky, withScore = false)
+    }
+}
+
+/** The veil behind hero text, so it reads on a bright sky. */
+private fun Modifier.veil(sky: Sky) = drawBehind {
+    if (sky.veil.alpha > 0f) drawCircle(
+        Brush.radialGradient(listOf(sky.veil, Color.Transparent), center = center, radius = size.maxDimension * 0.75f),
+        radius = size.maxDimension * 0.75f,
+    )
+}
+
+/** Streak, done and level in one short row; on today the score leads it as a chip. */
+@Composable
+private fun ChipRow(m: TodayModel, sky: Sky, withScore: Boolean, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        if (withScore) {
+            val target = m.score?.let { (it * 100).roundToInt() }
+            val shown by animateIntAsState(target ?: 0, tween(650, easing = FastOutSlowInEasing), label = "score")
+            SkyPill(sky, null, if (target == null) "–" else "$shown%", tr("Today’s score {0}", pct(m.score) + "%"), strong = true)
+        }
+        SkyPill(sky, Glyph.Flame, "${m.streak}", tr("Streak {0} days", m.streak))
+        SkyPill(sky, Glyph.Leaf, "${m.done}/${m.due}", tr("{0} of {1} done", m.done, m.due))
+        SkyPill(sky, Glyph.Star, "${m.level}", tr("Level {0}", m.level))
+    }
+}
+
+/**
+ * Today's hero: the waqt running now, counting down to the second, with its start and end
+ * and how far through it we are. Between Sunrise and Dhuhr it counts down to Dhuhr.
+ */
+@Composable
+private fun WaqtBlock(m: TodayModel, times: DayPrayerTimes, clock: State<LocalDateTime>, sky: Sky, modifier: Modifier) {
+    Column(modifier.veil(sky)) {
+        WaqtTimer(times, clock, sky)
+        ChipRow(m, sky, withScore = true, Modifier.padding(top = 12.dp))
+    }
+}
+
+/** The only part of Today that redraws every second. */
+@Composable
+private fun WaqtTimer(times: DayPrayerTimes, clock: State<LocalDateTime>, sky: Sky) {
+    val now = clock.value
+    val w = waqtAt(times, now) ?: return
+    val target = if (w.current) w.end else w.start
+    val left = Duration.between(now, target).seconds.coerceAtLeast(0)
+    val late = w.current && w.lateStart != null && now >= w.lateStart
+    val h = left / 3600
+    val mm = (left % 3600) / 60
+    val ss = left % 60
+    val big = if (h > 0) "$h:${"%02d".format(mm)}" else "$mm"
+    val (from, to) = if (w.current) w.start to w.end else times.sunrise to w.start
+    val f = (Duration.between(from, now).seconds.toFloat() / Duration.between(from, to).seconds.coerceAtLeast(1)).coerceIn(0f, 1f)
+    val label = if (w.current) tr("{0} ends in", w.prayer.displayName) else tr("{0} starts in", w.prayer.displayName)
+
+    Column(Modifier.clearAndSetSemantics { contentDescription = "$label $big:${"%02d".format(ss)}" }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Orb(Category.SALAH, w.prayer, size = 14.dp)
+            Text(label, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = sky.ink, maxLines = 1)
+            if (late) Text(
+                tr("Late"), style = MaterialTheme.typography.labelSmall, color = AmalColors.onWarmSoft,
+                modifier = Modifier.clip(PillShape).background(AmalColors.warmSoft).padding(horizontal = 6.dp, vertical = 1.dp),
+            )
+        }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                big,
+                style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum", shadow = Shadow(sky.textGlow, Offset.Zero, 40f)),
+                color = sky.ink, maxLines = 1,
+            )
+            Text(
+                ":" + "%02d".format(ss),
+                style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                color = sky.ink.copy(alpha = 0.72f), maxLines = 1, modifier = Modifier.padding(bottom = 6.dp),
+            )
+        }
+        Text(
+            if (w.current) "${w.start.format(TIME_AMPM)} – ${w.end.format(TIME_AMPM)}"
+            else tr("Fajr ended at sunrise, {0}", times.sunrise.format(TIME_AMPM)),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"), color = sky.ink2, maxLines = 1,
+        )
+        Box(Modifier.padding(top = 6.dp).fillMaxWidth(0.95f).height(5.dp).clip(PillShape).background(sky.line)) {
+            if (f > 0f) Box(Modifier.fillMaxWidth(f).height(5.dp).background(if (late) AmalColors.warm else sky.ink))
         }
     }
 }
 
+/** Now, then on every whole second. */
+private fun secondTicks(now: () -> LocalDateTime) = flow {
+    while (true) {
+        val t = now()
+        emit(t)
+        delay(1000L - t.nano / 1_000_000)
+    }
+}
+
 @Composable
-private fun SkyPill(sky: Sky, glyph: Glyph, text: String) {
+private fun SkyPill(sky: Sky, glyph: Glyph?, text: String, desc: String, strong: Boolean = false) {
     Row(
-        Modifier.glass(PillShape, sky.glass, sky.line).padding(start = 8.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
+        Modifier
+            .clearAndSetSemantics { contentDescription = desc }
+            .glass(PillShape, sky.glass, sky.line)
+            .padding(start = if (glyph == null) 10.dp else 8.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlyphIcon(glyph, size = 15.dp, color = sky.ink)
-        Text(text, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp), color = sky.ink)
+        if (glyph != null) GlyphIcon(glyph, size = 15.dp, color = sky.ink)
+        Text(
+            text, color = sky.ink,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = if (strong) 15.sp else 13.sp, fontWeight = if (strong) FontWeight.Bold else FontWeight.Medium, fontFeatureSettings = "tnum"),
+        )
     }
 }
 
@@ -431,7 +542,13 @@ private fun SalahTile(card: SalahCard, glowing: Boolean, modifier: Modifier, onC
             card.prayer.displayName, maxLines = 1, autoSize = TextAutoSize.StepBased(10.sp, 14.sp),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, color = AmalColors.ink),
         )
-        Text(card.adhan?.format(TIME) ?: "–", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal), color = AmalColors.ink2)
+        Text(card.adhan?.format(TIME) ?: "–", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium), color = AmalColors.ink)
+        card.end?.let {
+            BasicText(
+                tr("to {0}", it.format(TIME)), maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, 11.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal, color = AmalColors.ink2, textAlign = TextAlign.Center),
+            )
+        }
         val (fill, ink) = when {
             card.excused -> AmalColors.restSoft to AmalColors.onRestSoft
             glowing -> null to AmalColors.onAccent
