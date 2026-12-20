@@ -396,7 +396,7 @@ val BN: Map<String, String> = hashMapOf(
     "Add one to {0}" to "{0}-এ একটি যোগ করুন",
     "Open day" to "দিনটি খুলুন",
     "Open a past day" to "আগের একটি দিন খুলুন",
-    "Grow your qalb,\none amal at a time." to "আপনার কলবকে বড় করুন,\nএকেকটি আমলে।",
+    "Grow your qalb,\none amal at a time." to "কলবকে বড় করুন,\nএকেকটি আমলে।",
     "Every salah, every page of Quran, every dhikr grows a leaf on your tree." to "প্রতিটি নামাজ, কুরআনের প্রতিটি পাতা, প্রতিটি যিকির আপনার গাছে একটি করে পাতা গজায়।",
     "Get started" to "শুরু করুন",
     "Restoring…" to "ফিরিয়ে আনা হচ্ছে…",
