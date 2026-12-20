@@ -191,6 +191,17 @@ fun TodayScreen(
             }
         }
 
+        model.times?.let { t ->
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SunTime(Glyph.Sunrise, tr("Sunrise"), t.sunrise)
+                SunTime(Glyph.Sunset, tr("Sunset"), t.sunset)
+            }
+        }
+
         if (model.replacements.isNotEmpty()) {
             SectionTitle(tr("For your excused day"), Modifier.padding(horizontal = 20.dp), trailing = tr("Optional"))
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -443,6 +454,15 @@ private fun WaqtTimer(times: DayPrayerTimes, clock: State<LocalDateTime>, sky: S
         Box(Modifier.padding(top = 6.dp).fillMaxWidth(0.95f).height(5.dp).clip(PillShape).background(sky.line)) {
             if (f > 0f) Box(Modifier.fillMaxWidth(f).height(5.dp).background(if (late) AmalColors.warm else sky.ink))
         }
+    }
+}
+
+@Composable
+private fun SunTime(glyph: Glyph, label: String, at: LocalDateTime) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        GlyphIcon(glyph, size = 16.dp, color = AmalColors.accent)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = AmalColors.ink2)
+        Text(at.format(TIME_AMPM), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"), color = AmalColors.ink)
     }
 }
 

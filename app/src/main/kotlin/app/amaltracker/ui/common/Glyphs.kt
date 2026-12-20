@@ -21,6 +21,8 @@ private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r} ${cy}a$r $r 0 1
 /** Line icons of the UI template, as SVG paths in a 24 x 24 box, so no icon library is needed. */
 enum class Glyph(val d: String) {
     Sun(circle(12f, 12f, 4f) + "M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"),
+    Sunrise("M12 2v8M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"),
+    Sunset("M12 10V2M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M16 6l-4 4-4-4M16 18a4 4 0 0 0-8 0"),
     People("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" + circle(9f, 7f, 4f) + "M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"),
     Tree("M12 22v-7M8 15h8a4 4 0 0 0 1-7.9A5 5 0 0 0 7.1 7 4 4 0 0 0 8 15z"),
     Bars("M3 3v18h18M18 17V9M13 17V5M8 17v-3"),

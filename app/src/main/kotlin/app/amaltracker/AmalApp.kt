@@ -32,6 +32,7 @@ class AmalApp : Application() {
             combine(repo.state, repo.dayScores) { st, _ -> st }.debounce(1_000).collect { st ->
                 reminders.reschedule((st as? AppState.Ready)?.snapshot)
                 TodayWidget.refresh(this@AmalApp)
+                app.amaltracker.notify.PrayerWidget.refresh(this@AmalApp)
             }
         }
     }

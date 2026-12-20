@@ -47,6 +47,8 @@ data class DayPrayerTimes(
     val maghrib: LocalDateTime,
     val isha: LocalDateTime,
     val nextFajr: LocalDateTime,
+    /** The sun sets here; Maghrib is this plus any minutes the method adds. */
+    val sunset: LocalDateTime = maghrib,
 ) {
     fun start(p: Prayer): LocalDateTime = when (p) {
         Prayer.FAJR -> fajr
@@ -99,6 +101,7 @@ class PrayerCalculator(private val settings: PrayerSettings, private val zone: Z
             maghrib = t.maghrib.local(),
             isha = t.isha.local(),
             nextFajr = raw(date.plusDays(1)).fajr.local(),
+            sunset = t.maghrib.local().minusMinutes((params.methodAdjustments.maghrib + params.prayerAdjustments.maghrib).toLong()),
         )
     }
 

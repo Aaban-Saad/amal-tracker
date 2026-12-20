@@ -149,6 +149,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
                 scheduler.reschedule()
                 TodayWidget.refresh(context)
+                PrayerWidget.refresh(context)
             } finally {
                 result.finish()
             }

@@ -688,4 +688,6 @@ val BN: Map<String, String> = hashMapOf(
     "Hold the phone flat, away from metal, magnets and speakers." to "ফোনটি সমান করে ধরুন, ধাতু, চুম্বক ও স্পিকার থেকে দূরে।",
     "Worked out for {0}." to "{0}-এর জন্য হিসাব করা।",
     "{0}° from north ({1}). Open the compass." to "উত্তর থেকে {0}° ({1})। কম্পাস খুলুন।",
+    "Sunset" to "সূর্যাস্ত",
+    "Open the app to set your location" to "লোকেশন সেট করতে অ্যাপটি খুলুন",
 )

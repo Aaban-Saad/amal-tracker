@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Prayer times widget. The countdown is a Chronometer, so it ticks every second by itself. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="bottom"
+        android:orientation="horizontal"
+        android:paddingHorizontal="4dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/pw_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/outfit_medium"
+                android:maxLines="1"
+                android:text="Dhuhr ends in"
+                android:textColor="#FFCFCBEA"
+                android:textSize="13sp" />
+
+            <Chronometer
+                android:id="@+id/pw_timer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/outfit_semibold"
+                android:includeFontPadding="false"
+                android:text="2:41:56"
+                android:textColor="#FFF5F3FF"
+                android:textSize="32sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/pw_range"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:fontFamily="@font/outfit_regular"
+            android:gravity="end"
+            android:maxLines="2"
+            android:text="11:57 AM – 3:40 PM"
+            android:textColor="#FFCFCBEA"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/pw_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+        <LinearLayout
+            android:id="@+id/pw_c0"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingVertical="6dp">
+
+            <TextView android:id="@+id/pw_n0" style="@style/WidgetCell" android:text="Fajr" android:textColor="#FFF5F3FF" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
+            <TextView android:id="@+id/pw_s0" style="@style/WidgetCell" android:text="5:16" android:textColor="#FFF5F3FF" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
+            <TextView android:id="@+id/pw_e0" style="@style/WidgetCell" android:text="to 6:36" android:textColor="#FFB9B5DA" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/pw_c1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingVertical="6dp" android:background="@drawable/widget_now">
+
+            <TextView android:id="@+id/pw_n1" style="@style/WidgetCell" android:text="Dhuhr" android:textColor="#FFF5F3FF" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
+            <TextView android:id="@+id/pw_s1" style="@style/WidgetCell" android:text="11:57" android:textColor="#FFF5F3FF" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
+            <TextView android:id="@+id/pw_e1" style="@style/WidgetCell" android:text="to 3:40" android:textColor="#FFB9B5DA" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/pw_c2"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingVertical="6dp">
+
+            <TextView android:id="@+id/pw_n2" style="@style/WidgetCell" android:text="Asr" android:textColor="#FFF5F3FF" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
+            <TextView android:id="@+id/pw_s2" style="@style/WidgetCell" android:text="3:40" android:textColor="#FFF5F3FF" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
+            <TextView android:id="@+id/pw_e2" style="@style/WidgetCell" android:text="to 5:15" android:textColor="#FFB9B5DA" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/pw_c3"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingVertical="6dp">
+
+            <TextView android:id="@+id/pw_n3" style="@style/WidgetCell" android:text="Maghrib" android:textColor="#FFF5F3FF" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
+            <TextView android:id="@+id/pw_s3" style="@style/WidgetCell" android:text="5:15" android:textColor="#FFF5F3FF" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
+            <TextView android:id="@+id/pw_e3" style="@style/WidgetCell" android:text="to 6:35" android:textColor="#FFB9B5DA" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/pw_c4"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingVertical="6dp">
+
+            <TextView android:id="@+id/pw_n4" style="@style/WidgetCell" android:text="Isha" android:textColor="#FFF5F3FF" android:textSize="12sp" android:fontFamily="@font/outfit_semibold" />
+            <TextView android:id="@+id/pw_s4" style="@style/WidgetCell" android:text="6:35" android:textColor="#FFF5F3FF" android:textSize="14sp" android:fontFamily="@font/outfit_medium" />
+            <TextView android:id="@+id/pw_e4" style="@style/WidgetCell" android:text="to 5:17" android:textColor="#FFB9B5DA" android:textSize="11sp" android:fontFamily="@font/outfit_regular" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/pw_sun"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_w_sunrise" android:importantForAccessibility="no" />
+        <TextView
+            android:id="@+id/pw_sunrise"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:layout_marginEnd="18dp"
+            android:fontFamily="@font/outfit_medium"
+            android:text="Sunrise 6:36 AM"
+            android:textColor="#FFF5F3FF"
+            android:textSize="12sp" />
+        <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_w_sunset" android:importantForAccessibility="no" />
+        <TextView
+            android:id="@+id/pw_sunset"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:fontFamily="@font/outfit_medium"
+            android:text="Sunset 5:13 PM"
+            android:textColor="#FFF5F3FF"
+            android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>
