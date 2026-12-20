@@ -1,5 +1,6 @@
 package app.amaltracker.ui.today
 
+import app.amaltracker.i18n.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -104,9 +105,9 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
-private val DAY_TITLE = DateTimeFormatter.ofPattern("EEEE, d MMM")
-private val STRIP_DOW = DateTimeFormatter.ofPattern("EEE")
-private val DOW = DateTimeFormatter.ofPattern("EEEE")
+private val DAY_TITLE: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEEE, d MMM", app.amaltracker.i18n.I18n.locale)
+private val STRIP_DOW: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE", app.amaltracker.i18n.I18n.locale)
+private val DOW: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEEE", app.amaltracker.i18n.I18n.locale)
 
 @Composable
 fun TodayScreen(
@@ -141,49 +142,49 @@ fun TodayScreen(
 
         if (!model.isToday) {
             Banner(
-                Glyph.Edit, "Changes are marked logged later", Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-                title = "Editing ${date.format(DAY_TITLE)}", tone = Tone.Warm,
-                action = "Back to today", onAction = { dateText = today.toString() },
+                Glyph.Edit, tr("Changes are marked logged later"), Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                title = tr("Editing {0}", date.format(DAY_TITLE)), tone = Tone.Warm,
+                action = tr("Back to today"), onAction = { dateText = today.toString() },
             )
         }
 
         if (model.excusedDay) {
             Banner(
-                Glyph.Moon, "Excused amals count at your usual level, and your streak is kept. Replacement amals can lift the day further.",
-                Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), title = "Excused day", tone = Tone.Rest,
+                Glyph.Moon, tr("Excused amals count at your usual level, and your streak is kept. Replacement amals can lift the day further."),
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), title = tr("Excused day"), tone = Tone.Rest,
             ) {
                 Text(
                     "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا", fontSize = 20.sp, color = AmalColors.onRestSoft,
                     style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Rtl),
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 )
-                Text("Surely with hardship comes ease. (94:5)", style = MaterialTheme.typography.labelSmall, color = AmalColors.onRestSoft)
+                Text(tr("Surely with hardship comes ease. (94:5)"), style = MaterialTheme.typography.labelSmall, color = AmalColors.onRestSoft)
             }
         }
 
         if (model.salah.isNotEmpty()) {
             SectionTitle(
-                "Salah", Modifier.padding(horizontal = 20.dp),
-                trailing = if (model.excusedDay) "Excused" else "${model.salah.count { it.log?.tier != null && it.log.tier != "MISSED" }} of ${model.salah.size}",
+                tr("Salah"), Modifier.padding(horizontal = 20.dp),
+                trailing = if (model.excusedDay) tr("Excused") else tr("{0} of {1}", model.salah.count { it.log?.tier != null && it.log.tier != "MISSED" }, model.salah.size),
             )
             // The prayer that matters now glows: the one in its time and not yet logged, else the next one.
             val glowing = if (!model.isToday || model.excusedDay) null
-            else model.salah.firstOrNull { it.now && it.log?.tier == null } ?: model.salah.firstOrNull { it.log?.tier == null && it.status.startsWith("in ") }
+            else model.salah.firstOrNull { it.now && it.log?.tier == null } ?: model.salah.firstOrNull { it.log?.tier == null && it.upcoming }
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 model.salah.forEach { card -> SalahTile(card, card == glowing, Modifier.weight(1f)) { salahFor = card } }
             }
         }
 
         if (model.replacements.isNotEmpty()) {
-            SectionTitle("For your excused day", Modifier.padding(horizontal = 20.dp), trailing = "Optional")
+            SectionTitle(tr("For your excused day"), Modifier.padding(horizontal = 20.dp), trailing = tr("Optional"))
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 model.replacements.forEach { row -> AmalRowView(row, onPlusOne = plusOne(row, date, vm)) { onRowTap(row, date, vm) { countFor = it } } }
             }
         }
 
         model.groups.forEach { (category, rows) ->
-            val title = if (category == Category.SALAH && model.salah.isNotEmpty()) "More salah" else category.displayName
-            SectionTitle(title, Modifier.padding(horizontal = 20.dp), trailing = "${rows.count { it.done }} of ${rows.size}")
+            val title = if (category == Category.SALAH && model.salah.isNotEmpty()) tr("More salah") else category.displayName
+            SectionTitle(title, Modifier.padding(horizontal = 20.dp), trailing = tr("{0} of {1}", rows.count { it.done }, rows.size))
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 rows.forEach { row -> AmalRowView(row, onPlusOne = plusOne(row, date, vm)) { onRowTap(row, date, vm) { countFor = it } } }
             }
@@ -191,7 +192,7 @@ fun TodayScreen(
 
         if (model.salah.isEmpty() && model.groups.isEmpty()) {
             Box(Modifier.padding(16.dp)) {
-                InfoCard(Glyph.Leaf, "Nothing is due on this day", "Add the amals you want to keep with the + button at the top.")
+                InfoCard(Glyph.Leaf, tr("Nothing is due on this day"), tr("Add the amals you want to keep with the + button at the top."))
             }
         }
     }
@@ -214,17 +215,17 @@ private fun UpdatePromptCard(modifier: Modifier, onDownload: () -> Unit, onLater
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             IconTile(Glyph.Download, tint = AmalColors.onAccentSoft, background = AmalColors.accentSoft)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("A new version is ready", style = MaterialTheme.typography.titleMedium)
+                Text(tr("A new version is ready"), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Download it, then open the file to install over this one. Your amals stay.",
+                    tr("Download it, then open the file to install over this one. Your amals stay."),
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = AmalColors.ink2,
                 )
             }
         }
         // Small pills sized to their text, so neither label wraps on a narrow phone.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-            CompactPill("Later", primary = false, onClick = onLater)
-            CompactPill("Download", primary = true, onClick = onDownload)
+            CompactPill(tr("Later"), primary = false, onClick = onLater)
+            CompactPill(tr("Download"), primary = true, onClick = onDownload)
         }
     }
 }
@@ -277,12 +278,12 @@ private fun Hero(s: Snapshot, m: TodayModel, sky: Sky, onNewAmal: () -> Unit, on
 
         Row(Modifier.fillMaxWidth().padding(top = top + 10.dp, start = 20.dp, end = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1f)) {
-                Text("Assalamu alaikum, ${s.profile.displayName}", style = MaterialTheme.typography.bodyMedium, color = sky.ink2, maxLines = 1)
+                Text(tr("Assalamu alaikum, {0}", s.profile.displayName), style = MaterialTheme.typography.bodyMedium, color = sky.ink2, maxLines = 1)
                 Text(m.date.format(DAY_TITLE), style = MaterialTheme.typography.headlineSmall, color = sky.ink)
                 m.hijri?.let { Text(it.toString(), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = sky.ink2) }
             }
-            RoundIconButton(Glyph.Calendar, "Pick a date", sky = sky, onClick = onCalendar)
-            RoundIconButton(Glyph.Plus, "New amal", sky = sky, onClick = onNewAmal)
+            RoundIconButton(Glyph.Calendar, tr("Pick a date"), sky = sky, onClick = onCalendar)
+            RoundIconButton(Glyph.Plus, tr("New amal"), sky = sky, onClick = onNewAmal)
         }
 
         val mood = NafsMood.fromHealth(m.health.roundToInt())
@@ -292,7 +293,7 @@ private fun Hero(s: Snapshot, m: TodayModel, sky: Sky, onNewAmal: () -> Unit, on
                 .align(Alignment.TopEnd)
                 .offset(x = 4.dp, y = top + 104.dp)
                 .width(196.dp)
-                .press(label = "Open your qalb", role = Role.Button, scale = 0.97f, onClick = onOpenQalb),
+                .press(label = tr("Open your qalb"), role = Role.Button, scale = 0.97f, onClick = onOpenQalb),
         ) {
             NafsIsland(mood = mood, modifier = Modifier.fillMaxWidth(), stage = stage, resting = m.excusedDay, lantern = stage.hasLantern)
         }
@@ -322,25 +323,25 @@ private fun ScoreBlock(m: TodayModel, sky: Sky, modifier: Modifier) {
             if (target != null) Text("%", fontSize = 26.sp, color = sky.ink, modifier = Modifier.padding(start = 2.dp, top = 8.dp))
         }
         Text(
-            if (m.isToday) "Today’s score" else "${m.date.format(DOW)}’s score",
+            if (m.isToday) tr("Today’s score") else tr("{0}’s score", m.date.format(DOW)),
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = sky.ink2, modifier = Modifier.padding(top = 4.dp),
         )
         Text(
             when {
-                m.score == null -> "Nothing due yet"
-                m.score >= 0.999 -> "A full day. Alhamdulillah."
-                m.excusedDay -> "Rest is part of the path."
-                m.score >= 0.75 -> "A strong day so far."
-                m.score >= 0.45 -> "A steady day."
-                else -> "Every amal grows a leaf."
+                m.score == null -> tr("Nothing due yet")
+                m.score >= 0.999 -> tr("A full day. Alhamdulillah.")
+                m.excusedDay -> tr("Rest is part of the path.")
+                m.score >= 0.75 -> tr("A strong day so far.")
+                m.score >= 0.45 -> tr("A steady day.")
+                else -> tr("Every amal grows a leaf.")
             },
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = sky.ink,
             modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SkyPill(sky, Glyph.Flame, if (m.streak == 1) "1 day" else "${m.streak} days")
-            SkyPill(sky, Glyph.Leaf, "${m.done} of ${m.due}")
-            SkyPill(sky, Glyph.Star, "Level ${m.level}")
+            SkyPill(sky, Glyph.Flame, if (m.streak == 1) tr("1 day") else tr("{0} days", m.streak))
+            SkyPill(sky, Glyph.Leaf, tr("{0} of {1}", m.done, m.due))
+            SkyPill(sky, Glyph.Star, tr("Level {0}", m.level))
         }
     }
 }
@@ -386,7 +387,7 @@ private fun DateStrip(start: LocalDate, today: LocalDate, selected: LocalDate, c
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    if (d == today) "Today" else d.format(STRIP_DOW), style = MaterialTheme.typography.labelSmall,
+                    if (d == today) tr("Today") else d.format(STRIP_DOW), style = MaterialTheme.typography.labelSmall,
                     color = if (on || d == today) AmalColors.ink else AmalColors.ink2, maxLines = 1,
                 )
                 Text(d.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall)
@@ -415,7 +416,7 @@ private fun SalahTile(card: SalahCard, glowing: Boolean, modifier: Modifier, onC
     Column(
         modifier
             .heightIn(min = 118.dp)
-            .press(label = "Log ${card.prayer.displayName}", onClick = onClick)
+            .press(label = tr("Log {0}", card.prayer.displayName), onClick = onClick)
             .then(if (glowing) Modifier.boxShadow(AmalColors.glow.copy(alpha = AmalColors.glow.alpha * breathe), 14.dp, AmalRadii.Row) else Modifier)
             .glass(shape)
             .then(if (glowing) Modifier.border(1.dp, AmalColors.accent, shape) else Modifier)
@@ -482,7 +483,7 @@ fun AmalRowView(row: AmalRow, onPlusOne: (() -> Unit)? = null, onClick: () -> Un
                 Box(
                     Modifier
                         .size(46.dp)
-                        .press(label = "Add one to ${row.amal.name}", role = Role.Button, onClick = onPlusOne)
+                        .press(label = tr("Add one to {0}", row.amal.name), role = Role.Button, onClick = onPlusOne)
                         .clip(RoundedCornerShape(AmalRadii.Tile))
                         .background(AmalColors.accentSoft)
                         .border(1.dp, AmalColors.glassLine, RoundedCornerShape(AmalRadii.Tile)),
@@ -533,10 +534,10 @@ private fun JumpToDateDialog(start: LocalDate, end: LocalDate, current: LocalDat
             TextButton(onClick = {
                 state.selectedDateMillis?.let { onPick(java.time.Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
                 onDismiss()
-            }) { Text("Open day") }
+            }) { Text(tr("Open day")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     ) {
-        DatePicker(state, title = { Text("Open a past day", Modifier.padding(start = 24.dp, top = 16.dp)) })
+        DatePicker(state, title = { Text(tr("Open a past day"), Modifier.padding(start = 24.dp, top = 16.dp)) })
     }
 }

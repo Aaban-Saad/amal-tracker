@@ -33,9 +33,9 @@ sealed interface Reminder {
     fun describe(): String = when (this) {
         is At -> "%d:%02d %s".format((time.hour + 11) % 12 + 1, time.minute, if (time.hour < 12) "AM" else "PM")
         is AroundPrayer -> when {
-            minutes == 0 -> "At ${prayer.displayName}"
-            minutes < 0 -> "${-minutes} min before ${prayer.displayName}"
-            else -> "$minutes min after ${prayer.displayName}"
+            minutes == 0 -> Words.t("At {0}", prayer.displayName)
+            minutes < 0 -> Words.t("{0} min before {1}", -minutes, prayer.displayName)
+            else -> Words.t("{0} min after {1}", minutes, prayer.displayName)
         }
     }
 

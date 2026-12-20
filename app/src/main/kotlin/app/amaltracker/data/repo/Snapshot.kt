@@ -1,5 +1,6 @@
 package app.amaltracker.data.repo
 
+import app.amaltracker.i18n.tr
 import app.amaltracker.data.local.ExcuseEntity
 import app.amaltracker.data.local.LogEntity
 import app.amaltracker.data.local.ProfileEntity
@@ -47,7 +48,7 @@ data class AmalInfo(
     val mine: Boolean = false,
 ) {
     val id get() = template.id
-    val name get() = template.name
+    val name get() = if (template.ownerType == "system") tr(template.name) else template.name
     val icon get() = template.icon
     val category get() = tracked.category
     val trackingType get() = tracked.trackingType

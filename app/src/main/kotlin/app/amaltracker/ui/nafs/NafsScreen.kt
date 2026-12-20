@@ -1,5 +1,6 @@
 package app.amaltracker.ui.nafs
 
+import app.amaltracker.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -118,14 +119,14 @@ fun NafsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, liveSky: Sky,
                 Modifier.fillMaxWidth().padding(top = top + 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("Your qalb", style = MaterialTheme.typography.bodyMedium, color = sky.ink2)
+                Text(tr("Your qalb"), style = MaterialTheme.typography.bodyMedium, color = sky.ink2)
                 Text(
-                    if (resting && preview == null && previewStage == null) "Resting" else mood.name.lowercase().replaceFirstChar { it.uppercase() },
+                    if (resting && preview == null && previewStage == null) tr("Resting") else tr(mood.name.lowercase().replaceFirstChar { it.uppercase() }),
                     style = MaterialTheme.typography.headlineLarge.copy(shadow = Shadow(sky.textGlow, Offset.Zero, 40f)),
                     color = sky.ink,
                 )
                 Text(
-                    previewStage?.let { "Preview: ${it.label}" } ?: "${stage.label}, level $level",
+                    previewStage?.let { tr("Preview: {0}", it.label) } ?: tr("{0}, level {1}", stage.label, level),
                     style = MaterialTheme.typography.bodyMedium, color = sky.ink2,
                 )
             }
@@ -142,42 +143,42 @@ fun NafsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, liveSky: Sky,
         }
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(
-                "Preview each mood, or tap a stage below. Tap again to go back to live.",
+                tr("Preview each mood, or tap a stage below. Tap again to go back to live."),
                 style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 6.dp, start = 4.dp),
             )
 
             Spacer(Modifier.height(12.dp))
             GlassCard {
-                MeterRow("Health", "${health.roundToInt()} / 100")
+                MeterRow(tr("Health"), "${health.roundToInt()} / 100")
                 MeterBar(health.toFloat() / 100f, modifier = Modifier.boxShadow(AmalColors.glow, 8.dp, 5.dp))
                 Spacer(Modifier.height(14.dp))
                 val next = stage.next
                 if (next != null) {
-                    MeterRow("Growth", "$xp / ${next.minXp} XP to ${next.label}")
+                    MeterRow(tr("Growth"), tr("{0} / {1} XP to {2}", xp, next.minXp, next.label))
                     MeterBar((xp - stage.minXp).toFloat() / (next.minXp - stage.minXp), AmalColors.warm)
                 } else {
-                    MeterRow("Growth", "$xp XP, fully grown")
+                    MeterRow(tr("Growth"), tr("{0} XP, fully grown", xp))
                     MeterBar(1f, AmalColors.warm)
                 }
                 Text(
-                    "Next level at ${Levels.xpFor(level + 1)} XP. While health is 40 or more, each day adds its score as XP; below that, growth pauses. Health follows your last week. " +
-                        "The tree never dies: at its lowest it rests under snow, and three days at 60% or more revive it.",
+                    tr("Next level at {0} XP. While health is 40 or more, each day adds its score as XP; below that, growth pauses. Health follows your last week. ", Levels.xpFor(level + 1)) +
+                        tr("The tree never dies: at its lowest it rests under snow, and three days at 60% or more revive it."),
                     style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 12.dp),
                 )
                 Text(
-                    "How the tree works",
+                    tr("How the tree works"),
                     style = MaterialTheme.typography.labelLarge, color = AmalColors.accent,
-                    modifier = Modifier.padding(top = 6.dp).press(label = "How the tree works") { onIntro() }.padding(vertical = 8.dp),
+                    modifier = Modifier.padding(top = 6.dp).press(label = tr("How the tree works")) { onIntro() }.padding(vertical = 8.dp),
                 )
             }
 
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile(Glyph.Flame, "${latest?.overallStreak ?: 0}", "day streak", Modifier.weight(1f))
-                StatTile(Glyph.Star, "${data?.bestDayStreak ?: 0}", "best streak", Modifier.weight(1f))
+                StatTile(Glyph.Flame, "${latest?.overallStreak ?: 0}", tr("day streak"), Modifier.weight(1f))
+                StatTile(Glyph.Star, "${data?.bestDayStreak ?: 0}", tr("best streak"), Modifier.weight(1f))
                 StatTile(Glyph.Trophy, "${data?.badges?.count { it.earned } ?: 0}", "badges", Modifier.weight(1f))
             }
 
-            SectionTitle("Badges", trailing = "Judged on your best runs")
+            SectionTitle(tr("Badges"), trailing = tr("Judged on your best runs"))
             data?.badges?.chunked(2)?.forEach { pair ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { BadgeTile(it, Modifier.weight(1f)) }
@@ -185,10 +186,10 @@ fun NafsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, liveSky: Sky,
                 }
             }
 
-            SectionTitle("Streaks", trailing = "Current, best")
+            SectionTitle(tr("Streaks"), trailing = tr("Current, best"))
             GlassCard {
                 val list = data?.streaks.orEmpty()
-                if (list.isEmpty()) Text("Required amals show their streaks here.", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
+                if (list.isEmpty()) Text(tr("Required amals show their streaks here."), style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
                 list.forEachIndexed { i, (name, st) ->
                     if (i > 0) Divider()
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -199,7 +200,7 @@ fun NafsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, liveSky: Sky,
                 }
             }
 
-            SectionTitle("Growth journey", trailing = "Only ever grows")
+            SectionTitle(tr("Growth journey"), trailing = tr("Only ever grows"))
             GlassCard(padding = 0.dp) {
                 GrowthStage.entries.forEachIndexed { i, st ->
                     val reached = st <= stage
@@ -207,7 +208,7 @@ fun NafsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, liveSky: Sky,
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 64.dp)
                             .then(if (st == previewStage) Modifier.background(AmalColors.accentSoft) else Modifier)
-                            .press(label = "Preview ${st.label}", scale = 0.985f) {
+                            .press(label = tr("Preview {0}", st.label), scale = 0.985f) {
                                 previewStage = if (previewStage == st) null else st
                                 scope.launch { scroll.animateScrollTo(0) }
                             }
@@ -222,11 +223,11 @@ fun NafsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, liveSky: Sky,
                         Column(Modifier.weight(1f)) {
                             Text(st.label, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
                             Text(
-                                "Level ${st.minLevel}" + when {
-                                    st == stage -> ", you are here"
-                                    reached -> ", reached"
-                                    else -> ", ${st.minXp} XP"
-                                } + if (st == GrowthStage.YOUNG) ", lantern" else "",
+                                tr("Level {0}", st.minLevel) + when {
+                                    st == stage -> tr(", you are here")
+                                    reached -> tr(", reached")
+                                    else -> tr(", {0} XP", st.minXp)
+                                } + if (st == GrowthStage.YOUNG) tr(", lantern") else "",
                                 style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                             )
                         }
@@ -257,10 +258,10 @@ private fun BadgeTile(b: Badge, modifier: Modifier) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(BADGE_ICON[b.key] ?: "🏅", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            if (b.earned) Tag("Earned", Tone.Accent) else Text("${b.progress.coerceAtMost(b.goal)} / ${b.goal}", style = MaterialTheme.typography.labelSmall, color = AmalColors.ink2)
+            if (b.earned) Tag(tr("Earned"), Tone.Accent) else Text("${b.progress.coerceAtMost(b.goal)} / ${b.goal}", style = MaterialTheme.typography.labelSmall, color = AmalColors.ink2)
         }
-        Text(b.title, style = MaterialTheme.typography.titleSmall, color = if (b.earned) AmalColors.ink else AmalColors.ink2)
-        Text(b.description, style = MaterialTheme.typography.labelSmall, color = AmalColors.ink2, minLines = 2)
+        Text(tr(b.title), style = MaterialTheme.typography.titleSmall, color = if (b.earned) AmalColors.ink else AmalColors.ink2)
+        Text(tr(b.description), style = MaterialTheme.typography.labelSmall, color = AmalColors.ink2, minLines = 2)
         if (!b.earned) MeterBar(b.progress.toFloat() / b.goal, AmalColors.warm, height = 5.dp)
     }
 }

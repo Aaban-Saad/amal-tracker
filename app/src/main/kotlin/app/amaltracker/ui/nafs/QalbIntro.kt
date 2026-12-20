@@ -1,5 +1,6 @@
 package app.amaltracker.ui.nafs
 
+import app.amaltracker.i18n.tr
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
@@ -66,24 +67,24 @@ private class IntroPage(val title: String, val body: String, val art: @Composabl
 
 private val PAGES = listOf(
     IntroPage(
-        "Meet your qalb tree",
-        "This tree grows in your heart. Every salah, every page of Quran and every dhikr you tick nourishes it.",
+        tr("Meet your qalb tree"),
+        tr("This tree grows in your heart. Every salah, every page of Quran and every dhikr you tick nourishes it."),
     ) { NafsIsland(NafsMood.FLOURISHING, Modifier.width(250.dp), stage = GrowthStage.MATURE, lantern = true) },
     IntroPage(
-        "Its mood follows your week",
-        "Keep up your amals and it flourishes. Slip for a few days and it wilts. It never dies: at its lowest it sleeps under snow, " +
-            "and three days at 60% or more wake it up again.",
+        tr("Its mood follows your week"),
+        tr("Keep up your amals and it flourishes. Slip for a few days and it wilts. It never dies: at its lowest it sleeps under snow, ") +
+            tr("and three days at 60% or more wake it up again."),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-            listOf(NafsMood.FLOURISHING to "Flourishing", NafsMood.WILTING to "Wilting", NafsMood.DORMANT to "Dormant").forEach { (m, label) ->
+            listOf(NafsMood.FLOURISHING to tr("Flourishing"), NafsMood.WILTING to tr("Wilting"), NafsMood.DORMANT to tr("Dormant")).forEach { (m, label) ->
                 Labelled(label) { NafsIsland(m, Modifier.width(104.dp), stage = GrowthStage.YOUNG) }
             }
         }
     },
     IntroPage(
-        "It only ever grows",
-        "While your tree is steady or better, each day's score adds XP, and XP never goes down. A wilting tree pauses its growth. From a seedling to a fruiting tree takes about a year of steady effort, " +
-            "with a lantern once it's a young tree.",
+        tr("It only ever grows"),
+        tr("While your tree is steady or better, each day's score adds XP, and XP never goes down. A wilting tree pauses its growth. From a seedling to a fruiting tree takes about a year of steady effort, ") +
+            tr("with a lantern once it's a young tree."),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
             listOf(GrowthStage.SEEDLING, GrowthStage.YOUNG, GrowthStage.FRUITING).forEach { st ->
@@ -97,9 +98,9 @@ private val PAGES = listOf(
         }
     },
     IntroPage(
-        "Rest days are protected",
-        "On days you're excused, the tree rests in the moonlight and your amals count at your own recent average, " +
-            "so you never fall behind. The people in your groups can see your tree too, and you can see theirs.",
+        tr("Rest days are protected"),
+        tr("On days you're excused, the tree rests in the moonlight and your amals count at your own recent average, ") +
+            tr("so you never fall behind. The people in your groups can see your tree too, and you can see theirs."),
     ) { NafsIsland(NafsMood.HEALTHY, Modifier.width(250.dp), stage = GrowthStage.YOUNG, resting = true, lantern = true) },
 )
 
@@ -134,9 +135,9 @@ fun QalbIntro(onDone: () -> Unit) {
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 if (page < PAGES.lastIndex) Text(
-                    "Skip", style = MaterialTheme.typography.labelLarge, color = AmalColors.ink,
+                    tr("Skip"), style = MaterialTheme.typography.labelLarge, color = AmalColors.ink,
                     // A glass pill, so it stays readable over the moon's glow.
-                    modifier = Modifier.press(label = "Skip") { onDone() }.glass(PillShape).padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.press(label = tr("Skip")) { onDone() }.glass(PillShape).padding(horizontal = 16.dp, vertical = 8.dp),
                 ) else Spacer(Modifier.height(36.dp))
             }
             Crossfade(page, animationSpec = tween(350), label = "intro", modifier = Modifier.weight(1f)) { i ->
@@ -158,10 +159,10 @@ fun QalbIntro(onDone: () -> Unit) {
                 }
             }
             val last = page == PAGES.lastIndex
-            PrimaryButton(if (last) "Start growing" else "Next") { if (last) onDone() else page++ }
+            PrimaryButton(if (last) tr("Start growing") else tr("Next")) { if (last) onDone() else page++ }
             if (page > 0) {
                 Spacer(Modifier.height(8.dp))
-                SecondaryButton("Back") { page-- }
+                SecondaryButton(tr("Back")) { page-- }
             } else Spacer(Modifier.height(56.dp))
         }
     }

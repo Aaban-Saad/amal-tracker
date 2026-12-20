@@ -1,5 +1,6 @@
 package app.amaltracker.ui
 
+import app.amaltracker.i18n.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -262,7 +263,7 @@ private fun PillNav(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier =
                     GlyphIcon(t.glyph, size = 21.dp, color = lerp(AmalColors.ink2, AmalColors.onAccent, a))
                 }
                 Text(
-                    t.label, style = MaterialTheme.typography.labelSmall,
+                    tr(t.label), style = MaterialTheme.typography.labelSmall,
                     color = if (on) AmalColors.ink else AmalColors.ink2, maxLines = 1,
                 )
             }

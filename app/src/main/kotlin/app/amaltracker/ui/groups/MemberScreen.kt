@@ -1,5 +1,6 @@
 package app.amaltracker.ui.groups
 
+import app.amaltracker.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,8 +80,8 @@ import kotlin.math.roundToInt
 
 private enum class MemberRange(val label: String, val days: Long?) { WEEK("Week", 7), MONTH("Month", 30), QUARTER("3 months", 90), ALL("All", null) }
 
-private val LONG_DAY = DateTimeFormatter.ofPattern("EEE d MMM")
-private val JOINED = DateTimeFormatter.ofPattern("d MMM yyyy")
+private val LONG_DAY: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE d MMM", app.amaltracker.i18n.I18n.locale)
+private val JOINED: DateTimeFormatter get() = DateTimeFormatter.ofPattern("d MMM yyyy", app.amaltracker.i18n.I18n.locale)
 
 private class RangeData(
     val avg: Double?,
@@ -105,9 +106,9 @@ fun MemberScreen(s: Snapshot, vm: MainViewModel, gid: String, uid: String, onBac
     var managing by remember { mutableStateOf(false) }
 
     Column {
-        ScreenHeader(m?.name ?: "Member", onBack = onBack)
+        ScreenHeader(m?.name ?: tr("Member"), onBack = onBack)
         if (g == null || m == null) {
-            Text("They're no longer in this group.", style = MaterialTheme.typography.bodyMedium, color = AmalColors.ink2, modifier = Modifier.padding(20.dp))
+            Text(tr("They're no longer in this group."), style = MaterialTheme.typography.bodyMedium, color = AmalColors.ink2, modifier = Modifier.padding(20.dp))
             return@Column
         }
         val details = m.isMe || !m.scoreOnly
@@ -122,32 +123,32 @@ fun MemberScreen(s: Snapshot, vm: MainViewModel, gid: String, uid: String, onBac
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             // The name gives way first, so a role tag like "Admin" is never cut.
                             Text(
-                                m.name + if (m.isMe) " (you)" else "", style = MaterialTheme.typography.titleLarge, maxLines = 1,
+                                m.name + if (m.isMe) tr(" (you)") else "", style = MaterialTheme.typography.titleLarge, maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                             )
-                            if (m.role != "member") Tag(m.role.replaceFirstChar { it.uppercase() }, Tone.Warm)
+                            if (m.role != "member") Tag(tr(m.role.replaceFirstChar { it.uppercase() }), Tone.Warm)
                         }
                         val since = java.time.Instant.ofEpochMilli(m.joinedAt).atZone(ZoneId.systemDefault()).toLocalDate()
-                        Text("In ${g.group.name} since ${since.format(JOINED)}", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
-                        if (m.scoreOnly) Text(if (m.isMe) "You share only your score" else "Shares only their score", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
+                        Text(tr("In {0} since {1}", g.group.name, since.format(JOINED)), style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
+                        if (m.scoreOnly) Text(if (m.isMe) tr("You share only your score") else tr("Shares only their score"), style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
                     }
                 }
                 if (!m.isMe && (g.isOwner || (g.isAdmin && m.role == "member"))) {
                     Spacer(Modifier.height(12.dp))
-                    SecondaryButton("Manage member") { managing = true }
+                    SecondaryButton(tr("Manage member")) { managing = true }
                 }
             }
 
             MemberTree(s, vm, m.name, uid, m.isMe)
 
-            Segmented(MemberRange.entries, range, { it.label }) { range = it; day = null }
+            Segmented(MemberRange.entries, range, { tr(it.label) }) { range = it; day = null }
 
             val stats = st
             if (stats == null) {
-                Empty("Scoring…")
+                Empty(tr("Scoring…"))
                 return@Column
             }
-            if (g.set.isEmpty()) InfoCard(Glyph.Tree, "No amals yet", "The group scores only its own amal set. Add some under Amals.")
+            if (g.set.isEmpty()) InfoCard(Glyph.Tree, tr("No amals yet"), tr("The group scores only its own amal set. Add some under Amals."))
             val today = stats.today
             val from = maxOf(stats.from, range.days?.let { today.minusDays(it - 1) } ?: stats.from)
             val data by produceState<RangeData?>(null, stats, range) {
@@ -163,34 +164,34 @@ fun MemberScreen(s: Snapshot, vm: MainViewModel, gid: String, uid: String, onBac
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Kpi(Glyph.Bars, "Avg score", data?.avg?.let { "${(it * 100).roundToInt()}%" } ?: "–", range.label.lowercase(), Modifier.weight(1f))
-                Kpi(Glyph.Flame, "Streak", "${stats.streak}", "best ${stats.bestStreak}", Modifier.weight(1f))
-                Kpi(Glyph.Star, "Full days", "${data?.fullDays ?: 0}", "100% days", Modifier.weight(1f))
+                Kpi(Glyph.Bars, tr("Avg score"), data?.avg?.let { "${(it * 100).roundToInt()}%" } ?: "–", tr(range.label).lowercase(), Modifier.weight(1f))
+                Kpi(Glyph.Flame, tr("Streak"), "${stats.streak}", tr("best {0}", stats.bestStreak), Modifier.weight(1f))
+                Kpi(Glyph.Star, tr("Full days"), "${data?.fullDays ?: 0}", tr("100% days"), Modifier.weight(1f))
             }
 
-            Card("Daily score", "On the group's amals. Dashes are the 7-day average.") {
+            Card(tr("Daily score"), tr("On the group's amals. Dashes are the 7-day average.")) {
                 TrendChart(stats.days, maxOf(stats.from, today.minusDays(maxOf(range.days ?: 365, 14) - 1)), today)
             }
 
             val weeks = if (range == MemberRange.ALL) 53 else if (range == MemberRange.QUARTER) 13 else 12
-            Card("Consistency", "Last $weeks weeks. Tap a day for details.") {
+            Card(tr("Consistency"), tr("Last {0} weeks. Tap a day for details.", weeks)) {
                 Heatmap(
                     stats.days, stats.calc.engine.weekStartOf(today).minusWeeks(weeks - 1L), weeks, today, stats.from,
                     selected = day, onDay = { day = if (day == it) null else it },
                 )
-                Legend(listOf("Low" to AmalColors.accent.copy(alpha = 0.25f), "Full day" to AmalColors.accent, "Excused" to AmalColors.rest.copy(alpha = 0.6f)))
+                Legend(listOf(tr("Low") to AmalColors.accent.copy(alpha = 0.25f), tr("Full day") to AmalColors.accent, tr("Excused") to AmalColors.rest.copy(alpha = 0.6f)))
                 day?.let { DayDetail(s, stats, it, details) }
             }
 
             if (!details) {
-                InfoCard(Glyph.Lock, "Only the score is shared", "${m.name} chose to show groups their score, not which amals they did.")
+                InfoCard(Glyph.Lock, tr("Only the score is shared"), tr("{0} chose to show groups their score, not which amals they did.", m.name))
                 return@Column
             }
 
-            Card("Each amal", "Done, out of the times it was due") {
+            Card(tr("Each amal"), tr("Done, out of the times it was due")) {
                 val per = data?.perAmal.orEmpty()
                 val shown = stats.amals.filter { per[it.id] != null }
-                if (shown.isEmpty()) Empty("Nothing due in this range yet.")
+                if (shown.isEmpty()) Empty(tr("Nothing due in this range yet."))
                 shown.forEachIndexed { i, a ->
                     if (i > 0) Divider()
                     AmalRow(s, stats, a.id, per.getValue(a.id))
@@ -199,7 +200,7 @@ fun MemberScreen(s: Snapshot, vm: MainViewModel, gid: String, uid: String, onBac
 
             val salah = data?.salah.orEmpty()
             if (salah.values.any { it.isNotEmpty() }) {
-                Card("Salah quality", "${if (stats.scale == SalahProfile.MOSQUE) "Mosque" else "Home"} scale, share of prayers") {
+                Card(tr("Salah quality"), if (stats.scale == SalahProfile.MOSQUE) tr("Mosque scale, share of prayers") else tr("Home scale, share of prayers")) {
                     val tiers = SalahTier.forProfile(stats.scale)
                     Prayer.entries.forEach { p ->
                         val counts = salah[p] ?: return@forEach
@@ -234,9 +235,9 @@ private fun AmalRow(s: Snapshot, st: MemberStats, id: String, sum: AmalSummary) 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (info != null) AmalTile(info, size = 36.dp)
             Column(Modifier.weight(1f)) {
-                Text(info?.name ?: "Amal", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                Text(info?.name ?: tr("Amal"), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                 Text(
-                    "${sum.done} of ${sum.due} done" + if (sum.excused > 0) " · ${sum.excused} excused" else "",
+                    tr("{0} of {1} done", sum.done, sum.due) + if (sum.excused > 0) tr(" · {0} excused", sum.excused) else "",
                     style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                 )
             }
@@ -254,7 +255,7 @@ private fun AmalRow(s: Snapshot, st: MemberStats, id: String, sum: AmalSummary) 
             }
             val run = Streaks.summary(st.calc, tracked, st.today, maxDays = (java.time.temporal.ChronoUnit.DAYS.between(st.from, st.today) + 1).toInt())
             Spacer(Modifier.height(10.dp))
-            Text("Last 14 days", style = MaterialTheme.typography.labelSmall, color = AmalColors.ink2)
+            Text(tr("Last 14 days"), style = MaterialTheme.typography.labelSmall, color = AmalColors.ink2)
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 days.forEach { (d, f) ->
                     val c = when {
@@ -267,7 +268,7 @@ private fun AmalRow(s: Snapshot, st: MemberStats, id: String, sum: AmalSummary) 
                 }
             }
             if (run != null) Text(
-                "Current run ${run.current} · best ${run.best}",
+                tr("Current run {0} · best {1}", run.current, run.best),
                 style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -282,14 +283,14 @@ private fun DayDetail(s: Snapshot, st: MemberStats, d: LocalDate, details: Boole
         Divider()
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(d.format(LONG_DAY), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            if (score.excused) Tag("Excused", Tone.Rest)
+            if (score.excused) Tag(tr("Excused"), Tone.Rest)
             Text(pct(st.days[d]?.score) + if (st.days[d]?.score != null) "%" else "", style = MaterialTheme.typography.titleMedium)
         }
         if (!details) return@Column
-        if (score.items.isEmpty()) Empty("Nothing was due.")
+        if (score.items.isEmpty()) Empty(tr("Nothing was due."))
         score.items.forEach { item ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(s.amal(item.amalId)?.name ?: "Amal", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1)
+                Text(s.amal(item.amalId)?.name ?: tr("Amal"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1)
                 val text = result(s, st, item, d < st.today)
                 Text(text, style = MaterialTheme.typography.bodySmall, color = if (item.fraction >= 1.0) AmalColors.accent else if (item.excused) AmalColors.rest else AmalColors.ink2)
             }
@@ -300,16 +301,16 @@ private fun DayDetail(s: Snapshot, st: MemberStats, d: LocalDate, details: Boole
 private fun result(s: Snapshot, st: MemberStats, item: ScoreItem, past: Boolean): String {
     val log = st.calc.log(item.amalId, item.periodKey)
     log?.tier?.let { return it.shortLabel(log.scale ?: st.scale) }
-    if (item.excused && item.fraction < 1.0) return "Excused"
+    if (item.excused && item.fraction < 1.0) return tr("Excused")
     val info = s.amal(item.amalId)
     return when {
-        log != null && log.value > 0 && info?.trackingType == TrackingType.COUNT -> "${log.value}${info.template.unit?.let { " $it" } ?: ""}"
-        log != null && log.value > 0 && info?.trackingType == TrackingType.DURATION -> "${log.value} min"
-        item.fraction >= 1.0 -> "Done"
+        log != null && log.value > 0 && info?.trackingType == TrackingType.COUNT -> listOfNotNull(log.value, info.template.unit?.let { tr(it) }).joinToString(" ")
+        log != null && log.value > 0 && info?.trackingType == TrackingType.DURATION -> tr("{0} min", log.value)
+        item.fraction >= 1.0 -> tr("Done")
         item.fraction > 0 -> "${(item.fraction * 100).roundToInt()}%"
-        !item.required -> "Optional"
-        past -> "Missed"
-        else -> "Not yet"
+        !item.required -> tr("Optional")
+        past -> tr("Missed")
+        else -> tr("Not yet")
     }
 }
 
@@ -328,22 +329,22 @@ private fun MemberTree(s: Snapshot, vm: MainViewModel, name: String, uid: String
     } else trees[uid]
     val first = name.substringBefore(' ')
     if (q == null) {
-        InfoCard(Glyph.Tree, "$first's qalb tree", "Shows here once $first opens an up-to-date version of the app.")
+        InfoCard(Glyph.Tree, tr("{0}'s qalb tree", first), tr("Shows here once {0} opens an up-to-date version of the app.", first))
         return
     }
     val resting = q.resting && q.date == today
     GlassCard {
         Text(
-            if (isMe) "Your qalb" else "$first's qalb",
+            if (isMe) tr("Your qalb") else tr("{0}'s qalb", first),
             style = MaterialTheme.typography.labelMedium, color = AmalColors.ink2,
             modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
         )
         Text(
-            if (resting) "Resting" else q.mood.name.lowercase().replaceFirstChar { it.uppercase() },
+            if (resting) tr("Resting") else tr(q.mood.name.lowercase().replaceFirstChar { it.uppercase() }),
             style = MaterialTheme.typography.headlineSmall, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
         )
         Text(
-            "${q.stage.label}, level ${q.level}",
+            tr("{0}, level {1}", q.stage.label, q.level),
             style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
         )
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -351,16 +352,16 @@ private fun MemberTree(s: Snapshot, vm: MainViewModel, name: String, uid: String
         }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-            Text("Health", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(tr("Health"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Text("${q.health.roundToInt()} / 100", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
         }
         MeterBar(q.health.toFloat() / 100f)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-            Text("Growth", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(tr("Growth"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             val next = q.stage.next
             Text(
-                if (next == null) "${q.xp} XP, fully grown" else "${q.xp} / ${next.minXp} XP to ${next.label}",
+                if (next == null) tr("{0} XP, fully grown", q.xp) else tr("{0} / {1} XP to {2}", q.xp, next.minXp, next.label),
                 style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
             )
         }
@@ -368,7 +369,7 @@ private fun MemberTree(s: Snapshot, vm: MainViewModel, name: String, uid: String
         MeterBar(if (next == null) 1f else (q.xp - q.stage.minXp).toFloat() / (next.minXp - q.stage.minXp), AmalColors.warm)
         val stale = !isMe && q.date < today
         Text(
-            "${q.streak}-day streak" + if (stale) " · as of ${q.date.format(LONG_DAY)}" else "",
+            tr("{0}-day streak", q.streak) + if (stale) tr(" · as of {0}", q.date.format(LONG_DAY)) else "",
             style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 10.dp),
         )
     }

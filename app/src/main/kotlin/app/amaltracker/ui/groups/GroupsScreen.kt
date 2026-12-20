@@ -1,5 +1,6 @@
 package app.amaltracker.ui.groups
 
+import app.amaltracker.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,26 +64,26 @@ fun GroupsTab(s: Snapshot, vm: MainViewModel, sky: Sky, onOpen: (String) -> Unit
     LaunchedEffect(pending, signedIn) { if (pending != null && signedIn) joining = true }
 
     SkyColumn(sky, 138.dp) {
-        SkyHeader(sky, "Groups", "Grow together, fairly")
+        SkyHeader(sky, tr("Groups"), tr("Grow together, fairly"))
         Column(Modifier.padding(horizontal = AmalSpacing.screen), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             GroupsBody(signedIn, groups, busy, signIn, onOpen, onCreate = { creating = true }, onJoin = { joining = true })
         }
     }
 
     if (creating) {
-        TextDialog("Name your group", "Family, Friday circle…", "Make it", initial = "", onDismiss = { creating = false }) { name ->
+        TextDialog(tr("Name your group"), tr("Family, Friday circle…"), tr("Make it"), initial = "", onDismiss = { creating = false }) { name ->
             creating = false
-            vm.group("Group made. Share its code from Members.", onDone = onOpen) { create(name) }
+            vm.group(tr("Group made. Share its code from Members."), onDone = onOpen) { create(name) }
         }
     }
     if (joining) {
         TextDialog(
-            "Join a group", "Invite code or link", "Join", initial = pending.orEmpty(), caps = true,
+            tr("Join a group"), tr("Invite code or link"), tr("Join"), initial = pending.orEmpty(), caps = true,
             onDismiss = { joining = false; vm.pendingJoin.value = null },
         ) { code ->
             joining = false
             vm.pendingJoin.value = null
-            vm.group("Joined. Its amals are on your Today now.", onDone = onOpen) { join(code) }
+            vm.group(tr("Joined. Its amals are on your Today now."), onDone = onOpen) { join(code) }
         }
     }
 }
@@ -98,20 +99,20 @@ private fun GroupsBody(
     onJoin: () -> Unit,
 ) {
     if (!signedIn) {
-        InfoCard(Glyph.People, "Sign in to use groups", "Groups share your ticks with the people you invite, so they need your account. Your amals on this phone come with you.")
-        PrimaryButton("Sign in with Google", Modifier.fillMaxWidth(), onClick = signIn)
+        InfoCard(Glyph.People, tr("Sign in to use groups"), tr("Groups share your ticks with the people you invite, so they need your account. Your amals on this phone come with you."))
+        PrimaryButton(tr("Sign in with Google"), Modifier.fillMaxWidth(), onClick = signIn)
         return
     }
     if (groups.isEmpty()) {
         InfoCard(
-            Glyph.People, "Compete kindly",
-            "Make a group for your family or friends, or join one with an invite code. Everyone is scored against their own best day.",
+            Glyph.People, tr("Compete kindly"),
+            tr("Make a group for your family or friends, or join one with an invite code. Everyone is scored against their own best day."),
         )
     }
     groups.forEach { g -> GroupCard(g) { onOpen(g.id) } }
     Spacer(Modifier.height(6.dp))
-    PrimaryButton("Make a group", Modifier.fillMaxWidth(), enabled = !busy, glyph = Glyph.Plus, onClick = onCreate)
-    SecondaryButton("Join with a code", Modifier.fillMaxWidth(), enabled = !busy, glyph = Glyph.People, onClick = onJoin)
+    PrimaryButton(tr("Make a group"), Modifier.fillMaxWidth(), enabled = !busy, glyph = Glyph.Plus, onClick = onCreate)
+    SecondaryButton(tr("Join with a code"), Modifier.fillMaxWidth(), enabled = !busy, glyph = Glyph.People, onClick = onJoin)
 }
 
 @Composable
@@ -122,11 +123,11 @@ private fun GroupCard(g: GroupView, onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(g.group.name, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "${g.members.size} ${if (g.members.size == 1) "member" else "members"} · ${g.set.size} amals",
+                    tr(if (g.members.size == 1) "1 member · {1} amals" else "{0} members · {1} amals", g.members.size, g.set.size),
                     style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                 )
             }
-            if (g.myRole != "member") Tag(g.myRole.replaceFirstChar { it.uppercase() }, Tone.Warm)
+            if (g.myRole != "member") Tag(tr(g.myRole.replaceFirstChar { it.uppercase() }), Tone.Warm)
             GlyphIcon(Glyph.Chevron, size = 18.dp, color = AmalColors.ink3)
         }
     }
@@ -157,6 +158,6 @@ fun TextDialog(
             )
         },
         confirmButton = { TextButton(enabled = valid, onClick = { onConfirm(text.trim()) }) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }

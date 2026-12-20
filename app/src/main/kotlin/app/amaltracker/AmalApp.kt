@@ -25,6 +25,7 @@ class AmalApp : Application() {
     @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
+        app.amaltracker.i18n.I18n.load(this)
         syncer.start()
         // Any change to amals, logs or settings can move the next reminder or the widget's numbers.
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {

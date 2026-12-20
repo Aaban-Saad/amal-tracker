@@ -1,5 +1,9 @@
 package app.amaltracker.ui.onboarding
 
+import app.amaltracker.i18n.tr
+import app.amaltracker.i18n.I18n
+import app.amaltracker.i18n.Lang
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -87,7 +91,9 @@ fun OnboardingScreen(vm: MainViewModel) {
     }
 
     BackdropBox {
-        if (step == 0) {
+        if (!I18n.chosen) {
+            LanguageStep()
+        } else if (step == 0) {
             val sky = remember { Sky.byHour(LocalTime.now().hour) }
             val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             StatusBarIcons(dark = sky.light)
@@ -104,20 +110,20 @@ fun OnboardingScreen(vm: MainViewModel) {
                 Spacer(Modifier.height(64.dp))
                 NafsIsland(NafsMood.FLOURISHING, Modifier.width(260.dp))
                 Spacer(Modifier.height(20.dp))
-                Text("Grow your qalb,\none amal at a time.", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
+                Text(tr("Grow your qalb,\none amal at a time."), style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "Every salah, every page of Quran, every dhikr grows a leaf on your tree.",
+                    tr("Every salah, every page of Quran, every dhikr grows a leaf on your tree."),
                     style = MaterialTheme.typography.bodyLarge, color = AmalColors.ink2, textAlign = TextAlign.Center,
                 )
                 // At least 28dp between the words and the button, even on a short screen.
                 Spacer(Modifier.height(28.dp))
                 Spacer(Modifier.weight(1f))
-                PrimaryButton("Get started", enabled = !busy) { step = 1 }
+                PrimaryButton(tr("Get started"), enabled = !busy) { step = 1 }
                 Spacer(Modifier.height(8.dp))
-                SecondaryButton(if (busy) "Restoring…" else "Sign in with Google", enabled = !busy) { signIn() }
+                SecondaryButton(if (busy) tr("Restoring…") else tr("Sign in with Google"), enabled = !busy) { signIn() }
                 Text(
-                    "Sign in to keep your amals safe and use them on another phone. You can also start now and sign in later from Profile.",
+                    tr("Sign in to keep your amals safe and use them on another phone. You can also start now and sign in later from Profile."),
                     style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp),
                 )
@@ -130,29 +136,29 @@ fun OnboardingScreen(vm: MainViewModel) {
                     .padding(horizontal = 24.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("A few things first", style = MaterialTheme.typography.headlineSmall)
+                Text(tr("A few things first"), style = MaterialTheme.typography.headlineSmall)
                 sync.email?.let {
-                    Text("Signed in as $it", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
+                    Text(tr("Signed in as {0}", it), style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
                 }
                 OutlinedTextField(
                     value = name, onValueChange = { name = it.take(30) }, singleLine = true,
-                    label = { Text("Your name") }, modifier = Modifier.fillMaxWidth(), colors = fieldColors(), shape = RoundedCornerShape(AmalRadii.Field),
+                    label = { Text(tr("Your name")) }, modifier = Modifier.fillMaxWidth(), colors = fieldColors(), shape = RoundedCornerShape(AmalRadii.Field),
                 )
-                SectionTitle("Where do you usually pray?")
-                Segmented(SalahProfile.entries, scale, { if (it == SalahProfile.MOSQUE) "Mosque" else "Home" }) { scale = it }
+                SectionTitle(tr("Where do you usually pray?"))
+                Segmented(SalahProfile.entries, scale, { if (it == SalahProfile.MOSQUE) tr("Mosque") else tr("Home") }) { scale = it }
                 Text(
-                    if (scale == SalahProfile.MOSQUE) "Graded on jamaat: takbir-e-ula is the best tier."
-                    else "Graded on timing: praying early with the sunnah is the best tier. Both scales reach 100%.",
+                    if (scale == SalahProfile.MOSQUE) tr("Graded on jamaat: takbir-e-ula is the best tier.")
+                    else tr("Graded on timing: praying early with the sunnah is the best tier. Both scales reach 100%."),
                     style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                 )
-                SectionTitle("Your location, for prayer times")
+                SectionTitle(tr("Your location, for prayer times"))
                 val p = place
                 if (p != null) {
                     GlassCard(padding = 0.dp) {
                         SettingRow(
                             p.name, PrayerCalculator.suggest(p.latitude, p.longitude).first.label,
                             leading = { IconTile(Glyph.Pin, AmalColors.onAccentSoft, AmalColors.accentSoft, 40.dp) },
-                            trailing = { Text("Change", color = AmalColors.accent, style = MaterialTheme.typography.labelMedium) },
+                            trailing = { Text(tr("Change"), color = AmalColors.accent, style = MaterialTheme.typography.labelMedium) },
                             onClick = { place = null },
                         )
                     }
@@ -160,19 +166,52 @@ fun OnboardingScreen(vm: MainViewModel) {
                     LocationPicker { place = it }
                 }
                 Spacer(Modifier.height(12.dp))
-                PrimaryButton("Start", enabled = name.isNotBlank() && !busy) {
+                PrimaryButton(tr("Start"), enabled = name.isNotBlank() && !busy) {
                     busy = true
                     val (m, a) = p?.let { PrayerCalculator.suggest(it.latitude, it.longitude) } ?: (PrayerMethod.MUSLIM_WORLD_LEAGUE to AsrMethod.STANDARD)
                     vm.act { createGuestProfile(name, scale, p?.latitude, p?.longitude, p?.name, m, a, accountId = sync.userId) }
                 }
                 if (p == null) {
                     Text(
-                        "You can skip the location and set it later in Profile. Without it there are no prayer times or tier suggestions.",
+                        tr("You can skip the location and set it later in Profile. Without it there are no prayer times or tier suggestions."),
                         style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                     )
                 }
-                SecondaryButton("Back") { step = 0 }
+                SecondaryButton(tr("Back")) { step = 0 }
             }
+        }
+    }
+}
+
+/** First of all, before any words: English or Bangla. Changeable later in Profile. */
+@Composable
+private fun LanguageStep() {
+    val context = LocalContext.current
+    val sky = remember { Sky.byHour(LocalTime.now().hour) }
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    StatusBarIcons(dark = sky.light)
+    SkyScene(sky, Modifier.fillMaxWidth().height(top + 430.dp), moon = Offset(312f, 120f), moonR = 22f, mosqueX = 58f, mosqueY = 96f)
+    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        val minH = maxHeight
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minH).padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(64.dp))
+            NafsIsland(NafsMood.FLOURISHING, Modifier.width(260.dp))
+            Spacer(Modifier.height(20.dp))
+            Text("Choose your language", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+            Text("ভাষা বেছে নিন", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "You can change it later in Profile.\nপরে প্রোফাইল থেকে বদলাতে পারবেন।",
+                style = MaterialTheme.typography.bodyMedium, color = AmalColors.ink2, textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.weight(1f))
+            PrimaryButton(Lang.BN.label) { I18n.set(context, Lang.BN) }
+            Spacer(Modifier.height(8.dp))
+            SecondaryButton(Lang.EN.label) { I18n.set(context, Lang.EN) }
         }
     }
 }

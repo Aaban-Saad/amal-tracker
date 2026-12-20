@@ -1,5 +1,6 @@
 package app.amaltracker.ui.amals
 
+import app.amaltracker.i18n.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -160,7 +161,7 @@ fun AmalEditorScreen(
     val isEdit = editing != null
 
     Column(Modifier.fillMaxWidth()) {
-        ScreenHeader(if (groupId != null) (if (isEdit) "Edit group amal" else "New group amal") else if (isEdit) "Edit amal" else "New amal", onBack = onDone)
+        ScreenHeader(if (groupId != null) (if (isEdit) tr("Edit group amal") else tr("New group amal")) else if (isEdit) tr("Edit amal") else tr("New amal"), onBack = onDone)
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
@@ -174,108 +175,108 @@ fun AmalEditorScreen(
                 CategoryTile(st.category, 56.dp, st.icon)
                 OutlinedTextField(
                     value = st.name, onValueChange = { st.name = it.take(40) },
-                    label = { Text("Name") }, singleLine = true,
+                    label = { Text(tr("Name")) }, singleLine = true,
                     modifier = Modifier.weight(1f),
                     colors = fieldColors(),
                     shape = RoundedCornerShape(AmalRadii.Field),
                 )
             }
-            Label("Icon")
+            Label(tr("Icon"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ICONS.forEach { ic ->
                     Box(
                         Modifier.size(46.dp)
                             .then(if (ic == st.icon) Modifier.glassSelected(RoundedCornerShape(AmalRadii.Tile)) else Modifier.glass(RoundedCornerShape(AmalRadii.Tile)))
-                            .press(label = "Icon $ic", scale = 0.9f) { st.icon = ic },
+                            .press(label = tr("Icon {0}", ic), scale = 0.9f) { st.icon = ic },
                         contentAlignment = Alignment.Center,
                     ) { Text(ic, fontSize = 18.sp) }
                 }
             }
-            Label("Category")
+            Label(tr("Category"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Category.entries.forEach { c -> Chip(c.displayName, st.category == c) { st.category = c } }
             }
 
-            Label("How it is tracked")
+            Label(tr("How it is tracked"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(TrackingType.CHECK to "Done or not", TrackingType.COUNT to "A count", TrackingType.DURATION to "Minutes").forEach { (t, l) ->
+                listOf(TrackingType.CHECK to tr("Done or not"), TrackingType.COUNT to tr("A count"), TrackingType.DURATION to tr("Minutes")).forEach { (t, l) ->
                     Chip(l, st.type == t, enabled = !isEdit && !st.isQuota) { st.type = t }
                 }
             }
             if (isEdit) {
                 if (groupId == null) {
-                    InfoCard(Glyph.Lock, "The tracking type can't change", "Old logs would lose their meaning. Make a new amal instead; this one is archived and keeps its history.")
-                    SecondaryButton("Make a new amal with another type") { onReplaceType(editing.id) }
+                    InfoCard(Glyph.Lock, tr("The tracking type can't change"), tr("Old logs would lose their meaning. Make a new amal instead; this one is archived and keeps its history."))
+                    SecondaryButton(tr("Make a new amal with another type")) { onReplaceType(editing.id) }
                 } else {
-                    InfoCard(Glyph.Lock, "The tracking type can't change", "Old logs would lose their meaning. Make a new group amal and archive this one instead.")
+                    InfoCard(Glyph.Lock, tr("The tracking type can't change"), tr("Old logs would lose their meaning. Make a new group amal and archive this one instead."))
                 }
             }
             if (!st.isQuota && st.type != TrackingType.CHECK) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = st.target.toString(), onValueChange = { v -> st.target = v.filter { it.isDigit() }.take(5).toIntOrNull() ?: 0 },
-                        label = { Text(if (st.type == TrackingType.DURATION) "Goal (minutes)" else "Goal") }, singleLine = true,
+                        label = { Text(if (st.type == TrackingType.DURATION) tr("Goal (minutes)") else tr("Goal")) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f), colors = fieldColors(), shape = RoundedCornerShape(AmalRadii.Field),
                     )
                     if (st.type == TrackingType.COUNT) {
                         OutlinedTextField(
                             value = st.unit, onValueChange = { st.unit = it.take(16) },
-                            label = { Text("Unit (pages, times)") }, singleLine = true,
+                            label = { Text(tr("Unit (pages, times)")) }, singleLine = true,
                             modifier = Modifier.weight(1f), colors = fieldColors(), shape = RoundedCornerShape(AmalRadii.Field),
                         )
                     }
                 }
             }
 
-            Label("Repeats")
+            Label(tr("Repeats"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Repeat.entries.forEach { r -> Chip(r.label, st.repeat == r) { st.repeat = r } }
+                Repeat.entries.forEach { r -> Chip(tr(r.label), st.repeat == r) { st.repeat = r } }
             }
             RepeatDetails(st)
 
             if (st.repeat != Repeat.YEARLY) {
-                Label("Season")
+                Label(tr("Season"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SeasonChoice.entries.forEach { c -> Chip(c.label, st.season == c) { st.season = c } }
+                    SeasonChoice.entries.forEach { c -> Chip(tr(c.label), st.season == c) { st.season = c } }
                 }
             }
 
-            Label("How much it counts: ${st.weight}")
+            Label(tr("How much it counts: {0}", st.weight))
             Slider(
                 value = st.weight.toFloat(), onValueChange = { st.weight = it.toInt() }, valueRange = 1f..10f, steps = 8,
                 colors = SliderDefaults.colors(thumbColor = AmalColors.accent, activeTrackColor = AmalColors.accent, inactiveTrackColor = AmalColors.surface2),
             )
-            Text("Salah counts 10, Quran 5, azkar 3.", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
+            Text(tr("Salah counts 10, Quran 5, azkar 3."), style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
 
             GlassCard(padding = 0.dp) {
                 ToggleRow(
-                    "Required", if (st.required) "Counts every time it is due" else "Optional: counts only when done, never lowers your score",
+                    tr("Required"), if (st.required) tr("Counts every time it is due") else tr("Optional: counts only when done, never lowers your score"),
                     st.required && !st.replacement, enabled = !st.replacement,
                 ) { st.required = it }
-                if (groupId == null) ToggleRow("Replacement amal", "Shows only on excused days, as an optional amal", st.replacement) { st.replacement = it }
+                if (groupId == null) ToggleRow(tr("Replacement amal"), tr("Shows only on excused days, as an optional amal"), st.replacement) { st.replacement = it }
             }
 
             if (groupId == null) {
-                Label("Reminder")
+                Label(tr("Reminder"))
                 ReminderPicker(st.reminder, s.prayers != null, null) { st.reminder = it }
             }
 
             if (isEdit) {
                 Text(
-                    "Name, icon and category change across your history. Goal, repeat, weight and required apply from today on, so past days keep their score.",
+                    tr("Name, icon and category change across your history. Goal, repeat, weight and required apply from today on, so past days keep their score."),
                     style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                 )
             }
             Spacer(Modifier.height(6.dp))
-            PrimaryButton(if (isEdit) "Save changes" else "Create amal", enabled = st.name.isNotBlank()) {
+            PrimaryButton(if (isEdit) tr("Save changes") else tr("Create amal"), enabled = st.name.isNotBlank()) {
                 val d = st.draft()
                 when {
-                    groupId != null && editing != null -> vm.group("Saved for the group") { updateGroupAmal(editing.id, d) }
-                    groupId != null -> vm.group("Added to the group. It's on everyone's Today.") { createGroupAmal(groupId, d) }
-                    editing != null -> vm.act("Saved") { updateAmal(editing.id, d) }
-                    replaceId != null -> vm.act("New amal made; the old one is archived") { createAmal(d); archive(replaceId) }
-                    else -> vm.act("Amal created. It shows on Today when due.") { createAmal(d) }
+                    groupId != null && editing != null -> vm.group(tr("Saved for the group")) { updateGroupAmal(editing.id, d) }
+                    groupId != null -> vm.group(tr("Added to the group. It's on everyone's Today.")) { createGroupAmal(groupId, d) }
+                    editing != null -> vm.act(tr("Saved")) { updateAmal(editing.id, d) }
+                    replaceId != null -> vm.act(tr("New amal made; the old one is archived")) { createAmal(d); archive(replaceId) }
+                    else -> vm.act(tr("Amal created. It shows on Today when due.")) { createAmal(d) }
                 }
                 onDone()
             }
@@ -290,16 +291,16 @@ private fun RepeatDetails(st: EditorState) {
         Repeat.WEEKDAYS -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // Saturday first, matching the week.
             listOf(6, 7, 1, 2, 3, 4, 5).forEach { d ->
-                val name = DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                val name = DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, app.amaltracker.i18n.I18n.locale)
                 Chip(name, d in st.weekdays) { st.weekdays = if (d in st.weekdays) st.weekdays - d else st.weekdays + d }
             }
         }
         Repeat.WEEKLY_QUOTA, Repeat.MONTHLY_QUOTA -> {
-            Stepper("Times", st.times, 1, if (st.repeat == Repeat.WEEKLY_QUOTA) 7 else 30) { st.times = it }
+            Stepper(tr("Times"), st.times, 1, if (st.repeat == Repeat.WEEKLY_QUOTA) 7 else 30) { st.times = it }
             if (st.repeat == Repeat.MONTHLY_QUOTA) CalendarToggle(st)
             Text(
-                if (st.repeat == Repeat.WEEKLY_QUOTA) "Counts in your week's score once met, or when the week ends."
-                else "Counts in your month's score once met, or when the month ends.",
+                if (st.repeat == Repeat.WEEKLY_QUOTA) tr("Counts in your week's score once met, or when the week ends.")
+                else tr("Counts in your month's score once met, or when the month ends."),
                 style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
             )
         }
@@ -311,12 +312,12 @@ private fun RepeatDetails(st: EditorState) {
         }
         Repeat.YEARLY -> {
             CalendarToggle(st)
-            val months = if (st.calendar == CalendarKind.HIJRI) HijriDate.HIJRI_MONTHS
-            else Month.entries.map { it.getDisplayName(TextStyle.FULL, Locale.getDefault()) }
+            val months = if (st.calendar == CalendarKind.HIJRI) HijriDate.HIJRI_MONTHS.map { tr(it) }
+            else Month.entries.map { it.getDisplayName(TextStyle.FULL, app.amaltracker.i18n.I18n.locale) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 months.forEachIndexed { i, m -> Chip(m, st.yearMonth == i + 1) { st.yearMonth = i + 1 } }
             }
-            Stepper("Day", st.yearDay, 1, if (st.calendar == CalendarKind.HIJRI) 30 else 31) { st.yearDay = it }
+            Stepper(tr("Day"), st.yearDay, 1, if (st.calendar == CalendarKind.HIJRI) 30 else 31) { st.yearDay = it }
         }
     }
 }
@@ -324,8 +325,8 @@ private fun RepeatDetails(st: EditorState) {
 @Composable
 private fun CalendarToggle(st: EditorState) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip("Hijri", st.calendar == CalendarKind.HIJRI) { st.calendar = CalendarKind.HIJRI }
-        Chip("Gregorian", st.calendar == CalendarKind.GREGORIAN) { st.calendar = CalendarKind.GREGORIAN }
+        Chip(tr("Hijri"), st.calendar == CalendarKind.HIJRI) { st.calendar = CalendarKind.HIJRI }
+        Chip(tr("Gregorian"), st.calendar == CalendarKind.GREGORIAN) { st.calendar = CalendarKind.GREGORIAN }
     }
 }
 

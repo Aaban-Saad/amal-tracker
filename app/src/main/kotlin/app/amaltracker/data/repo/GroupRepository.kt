@@ -1,5 +1,6 @@
 package app.amaltracker.data.repo
 
+import app.amaltracker.i18n.tr
 import app.amaltracker.data.local.AmalDao
 import app.amaltracker.data.local.CoProfileEntity
 import app.amaltracker.data.local.DayScoreEntity
@@ -145,7 +146,7 @@ class GroupRepository @Inject constructor(
                 members = current.map { m ->
                     val p: CoProfileEntity? = names[m.userId]
                     MemberView(
-                        m.userId, if (m.userId == uid) me.displayName else p?.displayName ?: "Member", m.role,
+                        m.userId, if (m.userId == uid) me.displayName else p?.displayName ?: tr("Member"), m.role,
                         if (m.userId == uid) me.privacy else p?.privacy ?: "details", m.userId == uid, m.joinedAt,
                     )
                 }.sortedWith(compareBy({ ROLES.indexOf(it.role) }, { it.joinedAt })),
@@ -252,7 +253,7 @@ class GroupRepository @Inject constructor(
             .map { (k, rows) ->
                 FeedCard(members.getValue(k.first), k.second, rows.sortedBy { it.loggedAt }.mapNotNull { l ->
                     val t = templates[l.templateId] ?: return@mapNotNull null
-                    FeedItem(t.name, resultText(l, t, scales[l.userId]), l.late)
+                    FeedItem(if (t.ownerType == "system") tr(t.name) else t.name, resultText(l, t, scales[l.userId]), l.late)
                 })
             }
             .filter { it.items.isNotEmpty() }
@@ -276,9 +277,9 @@ class GroupRepository @Inject constructor(
         return when {
             tier != null -> tier.shortLabel(runCatching { SalahProfile.valueOf(l.scale ?: scale ?: "HOME") }.getOrDefault(SalahProfile.HOME))
             t.trackingType == TrackingType.COUNT.name -> "${l.value}${t.unit?.let { " $it" } ?: ""}"
-            t.trackingType == TrackingType.DURATION.name -> "${l.value} min"
+            t.trackingType == TrackingType.DURATION.name -> tr("{0} min", l.value)
             l.periodKey.length != 10 -> "${l.value}×"
-            else -> "Done"
+            else -> tr("Done")
         }
     }
 
@@ -315,7 +316,7 @@ class GroupRepository @Inject constructor(
 
     /** Takes a code or a whole invite link. */
     suspend fun join(codeOrLink: String): String {
-        val code = parseCode(codeOrLink) ?: error("That doesn't look like an invite code")
+        val code = parseCode(codeOrLink) ?: error(tr("That doesn't look like an invite code"))
         val id = rpc("join_group", buildJsonObject { put("code", code) }).decodeAs<String>()
         refresh()
         return id

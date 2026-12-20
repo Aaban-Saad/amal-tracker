@@ -114,8 +114,10 @@ data class EffectiveRules(val version: AmalVersion, val weight: Int, val require
     val target get() = version.target
 }
 
-enum class ScaleReason(val label: String) {
-    ILLNESS("Illness"), TRAVEL("Travel"), WEATHER("Weather"), OTHER("Other")
+enum class ScaleReason(private val en: String) {
+    ILLNESS("Illness"), TRAVEL("Travel"), WEATHER("Weather"), OTHER("Other");
+
+    val label: String get() = Words.t(en)
 }
 
 /** One person's result for one amal in one period. No log means not done. */
@@ -132,11 +134,13 @@ data class LogEntry(
     val late: Boolean = false,
 )
 
-enum class ExcuseReason(val label: String) {
+enum class ExcuseReason(private val en: String) {
     MENSTRUATION("Menstruation or postnatal bleeding"),
     ILLNESS("Illness"),
     TRAVEL("Travel"),
     OTHER("Other");
+
+    val label: String get() = Words.t(en)
 
     /** The default scope: menstruation removes salah and fasting, the rest start empty. */
     fun defaultScope(): ExcuseScope = when (this) {

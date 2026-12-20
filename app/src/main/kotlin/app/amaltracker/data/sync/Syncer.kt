@@ -1,5 +1,6 @@
 package app.amaltracker.data.sync
 
+import app.amaltracker.i18n.tr
 import android.content.Context
 import androidx.room.withTransaction
 import app.amaltracker.data.local.AmalDao
@@ -145,12 +146,12 @@ class Syncer @Inject constructor(
             else -> {
                 // Another account's data is still on this phone; never mix the two.
                 client.get().auth.signOut()
-                error("This phone still holds another account's data. Sign out of it first.")
+                error(tr("This phone still holds another account's data. Sign out of it first."))
             }
         }
         val ok = runCatching { syncNow() }.isSuccess
         SyncWorker.schedulePeriodic(context)
-        if (p == null && dao.profile() == null && !ok) error("Couldn't reach the server. Check the connection and try again.")
+        if (p == null && dao.profile() == null && !ok) error(tr("Couldn't reach the server. Check the connection and try again."))
         return dao.profile() != null
     }
 

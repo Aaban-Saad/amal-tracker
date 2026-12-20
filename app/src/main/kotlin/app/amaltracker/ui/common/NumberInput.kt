@@ -1,5 +1,6 @@
 package app.amaltracker.ui.common
 
+import app.amaltracker.i18n.tr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -142,12 +143,12 @@ fun NumberEntryDialog(
             OutlinedTextField(
                 value = text,
                 onValueChange = { v -> text = v.copy(text = v.text.filter { it.isDigit() }.take(9)) },
-                label = { Text(unit?.replaceFirstChar { it.uppercase() } ?: "Number") },
+                label = { Text(unit?.let { tr(it) }?.replaceFirstChar { it.uppercase() } ?: tr("Number")) },
                 supportingText = {
                     val raw = text.text.toLongOrNull()
                     Text(
-                        if (raw != null && (raw > max || raw < min)) "Kept to ${if (raw > max) max else min}, the ${if (raw > max) "most" else "least"} allowed"
-                        else "From $min to $max",
+                        if (raw != null && (raw > max || raw < min)) if (raw > max) tr("Kept to {0}, the most allowed", max) else tr("Kept to {0}, the least allowed", min)
+                        else tr("From {0} to {1}", min, max),
                         color = AmalColors.ink2,
                     )
                 },
@@ -160,8 +161,8 @@ fun NumberEntryDialog(
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         },
-        confirmButton = { TextButton(onClick = { set() }, enabled = parsed != null) { Text("Set", color = if (parsed != null) AmalColors.accent else AmalColors.ink3) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = AmalColors.ink2) } },
+        confirmButton = { TextButton(onClick = { set() }, enabled = parsed != null) { Text(tr("Set"), color = if (parsed != null) AmalColors.accent else AmalColors.ink3) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel"), color = AmalColors.ink2) } },
     )
 }
 
@@ -183,11 +184,11 @@ fun Stepper(label: String, value: Int, min: Int, max: Int, step: Int = 1, flat: 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = if (flat) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        StepCircle(Glyph.Minus, "Less $label", enabled = value > min, bigRange = big) { n -> onChange((value - step * n).coerceAtLeast(min)) }
+        StepCircle(Glyph.Minus, tr("Less {0}", label), enabled = value > min, bigRange = big) { n -> onChange((value - step * n).coerceAtLeast(min)) }
         Spacer(Modifier.width(6.dp))
-        TypeableNumber(value, "Type $label") { typing = true }
+        TypeableNumber(value, tr("Type {0}", label)) { typing = true }
         Spacer(Modifier.width(6.dp))
-        StepCircle(Glyph.Plus, "More $label", enabled = value < max, bigRange = big) { n -> onChange((value + step * n).coerceAtMost(max)) }
+        StepCircle(Glyph.Plus, tr("More {0}", label), enabled = value < max, bigRange = big) { n -> onChange((value + step * n).coerceAtMost(max)) }
     }
     if (typing) NumberEntryDialog(label, value, min, max, onDismiss = { typing = false }, onSet = onChange)
 }

@@ -9,7 +9,7 @@ import java.time.temporal.ChronoField
 import java.time.temporal.TemporalAdjusters
 
 data class HijriDate(val year: Int, val month: Int, val day: Int) {
-    val monthName: String get() = HIJRI_MONTHS[month - 1]
+    val monthName: String get() = Words.t(HIJRI_MONTHS[month - 1])
     override fun toString() = "$day $monthName $year"
 
     companion object {

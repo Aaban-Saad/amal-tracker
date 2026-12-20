@@ -1,5 +1,6 @@
 package app.amaltracker.notify
 
+import app.amaltracker.i18n.tr
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -53,7 +54,7 @@ class TodayWidget : AppWidgetProvider() {
     interface Deps { fun repo(): AmalRepository }
 
     companion object {
-        private val DAY = DateTimeFormatter.ofPattern("EEE d MMM")
+        private val DAY: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE d MMM", app.amaltracker.i18n.I18n.locale)
         private val lock = Mutex()
 
         suspend fun refresh(context: Context) = lock.withLock {
@@ -87,8 +88,8 @@ class TodayWidget : AppWidgetProvider() {
         private fun content(context: Context, s: Snapshot?, repo: AmalRepository): WidgetArt.Content {
             val palette = ThemeState.saved(context)
             if (s == null) return WidgetArt.Content(
-                Sky.byHour(LocalDateTime.now().hour), palette, "Amal Tracker", null, "Plant your first amal",
-                0, 0, 0, NafsMood.HEALTHY, GrowthStage.SEEDLING, false, "Open the app to start",
+                Sky.byHour(LocalDateTime.now().hour), palette, tr("Amal Tracker"), null, tr("Plant your first amal"),
+                0, 0, 0, NafsMood.HEALTHY, GrowthStage.SEEDLING, false, tr("Open the app to start"),
             )
             val m = buildToday(s, s.today(), repo.dayScores.value)
             val left = m.salah.filter { it.log?.tier == null && !it.excused }.map { it.prayer.displayName } +
@@ -97,15 +98,15 @@ class TodayWidget : AppWidgetProvider() {
             return WidgetArt.Content(
                 sky = Sky.at(s),
                 palette = palette,
-                title = "Today · " + m.date.format(DAY),
+                title = tr("Today · ") + m.date.format(DAY),
                 score = score,
                 message = when {
-                    score == null -> "Nothing due yet"
-                    score >= 0.999 -> "A full day. Alhamdulillah."
-                    m.excusedDay -> "Rest is part of the path."
-                    score >= 0.75 -> "A strong day so far."
-                    score >= 0.45 -> "A steady day."
-                    else -> "Every amal grows a leaf."
+                    score == null -> tr("Nothing due yet")
+                    score >= 0.999 -> tr("A full day. Alhamdulillah.")
+                    m.excusedDay -> tr("Rest is part of the path.")
+                    score >= 0.75 -> tr("A strong day so far.")
+                    score >= 0.45 -> tr("A steady day.")
+                    else -> tr("Every amal grows a leaf.")
                 },
                 streak = m.streak,
                 done = m.done,
@@ -114,16 +115,16 @@ class TodayWidget : AppWidgetProvider() {
                 stage = GrowthStage.forLevel(m.level),
                 resting = m.excusedDay,
                 footer = when {
-                    m.excusedDay -> "Excused day. Rest well."
-                    left.isEmpty() -> "All done for today. Alhamdulillah."
-                    else -> "Left: " + left.joinToString(", ")
+                    m.excusedDay -> tr("Excused day. Rest well.")
+                    left.isEmpty() -> tr("All done for today. Alhamdulillah.")
+                    else -> tr("Left: ") + left.joinToString(", ")
                 },
             )
         }
 
         private fun describe(c: WidgetArt.Content) =
-            "Today's score ${c.score?.let { "${(it * 100).roundToInt()} percent" } ?: "not started"}, ${c.done} of ${c.due} done, " +
-                "${c.streak} day streak. ${c.footer}"
+            tr("Today's score {0}, {1} of {2} done, ", c.score?.let { tr("{0} percent", (it * 100).roundToInt()) } ?: tr("not started"), c.done, c.due) +
+                tr("{0} day streak. {1}", c.streak, c.footer)
 
         /** The widget's size in dp: width of the portrait cell span and its tallest height. */
         private fun sizeDp(manager: AppWidgetManager, id: Int): Pair<Float, Float> {

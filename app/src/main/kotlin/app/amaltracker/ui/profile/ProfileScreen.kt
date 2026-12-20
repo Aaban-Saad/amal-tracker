@@ -1,5 +1,8 @@
 package app.amaltracker.ui.profile
 
+import app.amaltracker.i18n.I18n
+import app.amaltracker.i18n.Lang
+import app.amaltracker.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -111,82 +114,91 @@ fun ProfileScreen(s: Snapshot, xp: Long, vm: MainViewModel, sky: Sky, onMyAmals:
     val signIn = rememberGoogleSignIn(vm) { vm.signedIn() }
 
     SkyColumn(sky, 138.dp) {
-        SkyHeader(sky, "Profile", "Your account and settings")
+        SkyHeader(sky, tr("Profile"), tr("Your account and settings"))
         Column(Modifier.padding(horizontal = AmalSpacing.screen)) {
             GlassCard(onClick = { renaming = true }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Box(Modifier.boxShadow(AmalColors.glow, 18.dp, 28.dp, offsetY = 6.dp)) { Avatar(p.displayName, 56.dp, highlight = true) }
                     Column(Modifier.weight(1f)) {
                         Text(p.displayName, style = MaterialTheme.typography.titleMedium)
-                        Text(sync.email ?: "On this phone only", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, maxLines = 1)
+                        Text(sync.email ?: tr("On this phone only"), style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, maxLines = 1)
                     }
-                    Tag("Level ${Levels.levelFor(xp)}", Tone.Warm, glyph = Glyph.Star)
+                    Tag(tr("Level {0}", Levels.levelFor(xp)), Tone.Warm, glyph = Glyph.Star)
                 }
             }
 
-            SectionTitle("Appearance", trailing = AmalColors.name)
+            SectionTitle(tr("Appearance"), trailing = tr(AmalColors.name))
             ThemePicker()
 
-            SectionTitle("Account")
+            SectionTitle(tr("Language"))
+            val langContext = LocalContext.current
+            Segmented(Lang.entries, I18n.lang, { it.label }) { l ->
+                I18n.set(langContext, l)
+                // The widget speaks the same language.
+                val app = langContext.applicationContext
+                CoroutineScope(Dispatchers.Default).launch { TodayWidget.refresh(app) }
+            }
+
+            SectionTitle(tr("Account"))
             GlassCard(padding = 0.dp) {
                 if (sync.userId == null) {
                     SettingRow(
-                        "Sign in with Google", "Back up your amals and use them on another phone.",
+                        tr("Sign in with Google"), tr("Back up your amals and use them on another phone."),
                         leading = { Bubble(Glyph.Cloud) }, onClick = signIn,
                     )
                 } else {
-                    SettingRow("Sync", syncLine(sync), leading = { Bubble(Glyph.Cloud) }, onClick = { vm.syncNow() })
+                    SettingRow(tr("Sync"), syncLine(sync), leading = { Bubble(Glyph.Cloud) }, onClick = { vm.syncNow() })
                     Divider()
-                    SettingRow("Sign out", "Your data stays in your account.", leading = { Bubble(Glyph.Logout) }, onClick = { signingOut = true })
+                    SettingRow(tr("Sign out"), tr("Your data stays in your account."), leading = { Bubble(Glyph.Logout) }, onClick = { signingOut = true })
                 }
             }
 
-            SectionTitle("Salah profile")
-            Segmented(SalahProfile.entries, s.scale, { if (it == SalahProfile.MOSQUE) "Mosque" else "Home" }) { sc ->
+            SectionTitle(tr("Salah profile"))
+            Segmented(SalahProfile.entries, s.scale, { if (it == SalahProfile.MOSQUE) tr("Mosque") else tr("Home") }) { sc ->
                 vm.act { updateProfile { it.copy(salahProfile = sc.name) } }
             }
             Text(
-                "Changes how each salah is graded. Your score is always out of your own best day.",
+                tr("Changes how each salah is graded. Your score is always out of your own best day."),
                 style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 8.dp),
             )
 
-            SectionTitle("Settings")
+            SectionTitle(tr("Settings"))
             GlassCard(padding = 0.dp) {
                 val tracked = s.amals.count { it.state == AmalState.ACTIVE }
-                SettingRow("My amals", "$tracked on your list", leading = { Bubble(Glyph.List) }, onClick = onMyAmals)
+                SettingRow(tr("My amals"), tr("{0} on your list", tracked), leading = { Bubble(Glyph.List) }, onClick = onMyAmals)
                 Divider()
-                SettingRow("Excused days", "Private. Keeps your tree and streaks.", leading = { Bubble(Glyph.Moon) }, onClick = onExcuses)
+                SettingRow(tr("Excused days"), tr("Private. Keeps your tree and streaks."), leading = { Bubble(Glyph.Moon) }, onClick = onExcuses)
                 Divider()
                 SettingRow(
-                    "Prayer times",
-                    p.locationName?.let { "$it · ${PrayerMethod.valueOf(p.prayerMethod).label}" } ?: "Set your location",
+                    tr("Prayer times"),
+                    p.locationName?.let { "$it · ${PrayerMethod.valueOf(p.prayerMethod).label}" } ?: tr("Set your location"),
                     leading = { Bubble(Glyph.Mosque) }, onClick = onPrayer,
                 )
             }
 
-            SectionTitle("Reminders")
+            SectionTitle(tr("Reminders"))
             Reminders(s)
 
-            SectionTitle("Privacy")
+            SectionTitle(tr("Privacy"))
             GlassCard(padding = 0.dp) {
-                ToggleRow("Show only my score to groups", "Your groups see your score and tree, not which amals you did.", p.privacy == "score_only") { on ->
+                ToggleRow(tr("Show only my score to groups"), tr("Your groups see your score and tree, not which amals you did."), p.privacy == "score_only") { on ->
                     vm.act { updateProfile { it.copy(privacy = if (on) "score_only" else "details") } }
                 }
             }
             update?.let { u ->
-                SectionTitle("Update")
+                SectionTitle(tr("Update"))
                 GlassCard(padding = 0.dp) {
                     SettingRow(
-                        "A new version is ready", "Download it, then open the file to install over this one. Your data stays.",
+                        tr("A new version is ready"), tr("Download it, then open the file to install over this one. Your data stays."),
                         leading = { Bubble(Glyph.Download, highlight = true) }, onClick = { uri.openUri(u.downloadUrl) },
                     )
                 }
             }
             Text(
-                "Version ${BuildConfig.VERSION_NAME}" + when {
-                    !UpdateChecker.enabled -> " · local build"
+                tr("Version {0}", BuildConfig.VERSION_NAME) + when {
+                    !UpdateChecker.enabled -> tr(" · local build")
                     update == null -> ""
-                    else -> " · update available"
+                    else -> tr(" · update available")
                 } + (BuildConfig.GIT_SHA.take(7).takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""),
                 style = MaterialTheme.typography.bodySmall, color = AmalColors.ink3, modifier = Modifier.padding(top = 20.dp),
             )
@@ -198,12 +210,12 @@ fun ProfileScreen(s: Snapshot, xp: Long, vm: MainViewModel, sky: Sky, onMyAmals:
             onDismissRequest = { signingOut = false },
             containerColor = AmalColors.surface,
             shape = RoundedCornerShape(AmalRadii.Sheet),
-            title = { Text("Sign out?") },
-            text = { Text("Your amals stay in your account. This phone's copy is removed until you sign in again.") },
+            title = { Text(tr("Sign out?")) },
+            text = { Text(tr("Your amals stay in your account. This phone's copy is removed until you sign in again.")) },
             confirmButton = {
-                TextButton(onClick = { signingOut = false; vm.signOut(force = false) { unsynced = true } }) { Text("Sign out") }
+                TextButton(onClick = { signingOut = false; vm.signOut(force = false) { unsynced = true } }) { Text(tr("Sign out")) }
             },
-            dismissButton = { TextButton(onClick = { signingOut = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { signingOut = false }) { Text(tr("Cancel")) } },
         )
     }
     if (unsynced) {
@@ -211,12 +223,12 @@ fun ProfileScreen(s: Snapshot, xp: Long, vm: MainViewModel, sky: Sky, onMyAmals:
             onDismissRequest = { unsynced = false },
             containerColor = AmalColors.surface,
             shape = RoundedCornerShape(AmalRadii.Sheet),
-            title = { Text("Changes not uploaded") },
-            text = { Text("${sync.pending} changes haven't reached your account yet, maybe because you're offline. Signing out now deletes them.") },
+            title = { Text(tr("Changes not uploaded")) },
+            text = { Text(tr("{0} changes haven't reached your account yet, maybe because you're offline. Signing out now deletes them.", sync.pending)) },
             confirmButton = {
-                TextButton(onClick = { unsynced = false; vm.signOut(force = true) {} }) { Text("Sign out anyway", color = AmalColors.error) }
+                TextButton(onClick = { unsynced = false; vm.signOut(force = true) {} }) { Text(tr("Sign out anyway"), color = AmalColors.error) }
             },
-            dismissButton = { TextButton(onClick = { unsynced = false }) { Text("Keep me signed in") } },
+            dismissButton = { TextButton(onClick = { unsynced = false }) { Text(tr("Keep me signed in")) } },
         )
     }
 
@@ -226,7 +238,7 @@ fun ProfileScreen(s: Snapshot, xp: Long, vm: MainViewModel, sky: Sky, onMyAmals:
             onDismissRequest = { renaming = false },
             containerColor = AmalColors.surface,
             shape = RoundedCornerShape(AmalRadii.Sheet),
-            title = { Text("Your name") },
+            title = { Text(tr("Your name")) },
             text = {
                 OutlinedTextField(name, { name = it.take(30) }, singleLine = true, colors = fieldColors(), shape = RoundedCornerShape(AmalRadii.Field))
             },
@@ -235,9 +247,9 @@ fun ProfileScreen(s: Snapshot, xp: Long, vm: MainViewModel, sky: Sky, onMyAmals:
                     val n = name.trim()
                     vm.act { updateProfile { it.copy(displayName = n) } }
                     renaming = false
-                }) { Text("Save") }
+                }) { Text(tr("Save")) }
             },
-            dismissButton = { TextButton(onClick = { renaming = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { renaming = false }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -255,7 +267,7 @@ private fun Reminders(s: Snapshot) {
     val count = s.amals.count { it.state == AmalState.ACTIVE && it.user?.reminder != null }
     GlassCard(padding = 0.dp) {
         SettingRow(
-            "Notifications", if (notify) "On · $count ${if (count == 1) "amal has" else "amals have"} a reminder. Set them in My amals." else "Off. Tap to allow, or reminders stay silent.",
+            tr("Notifications"), if (notify) tr(if (count == 1) "On · 1 amal has a reminder. Set them in My amals." else "On · {0} amals have a reminder. Set them in My amals.", count) else tr("Off. Tap to allow, or reminders stay silent."),
             leading = { Bubble(Glyph.Bell) },
             onClick = {
                 if (!notify && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -264,24 +276,24 @@ private fun Reminders(s: Snapshot) {
         )
         Divider()
         SettingRow(
-            "Exact alarms", if (exact) "Allowed. Reminders come on the minute." else "Not allowed. Reminders may come some minutes late. Tap to allow.",
+            tr("Exact alarms"), if (exact) tr("Allowed. Reminders come on the minute.") else tr("Not allowed. Reminders may come some minutes late. Tap to allow."),
             leading = { Bubble(Glyph.Clock) }, onClick = { context.startActivity(exactAlarmSettings(context)) },
         )
         Divider()
         SettingRow(
-            "Battery saver",
-            "Some phones (Realme, Xiaomi, Oppo, Samsung) pause apps to save battery. In App info, open Battery and choose Unrestricted or allow background activity.",
+            tr("Battery saver"),
+            tr("Some phones (Realme, Xiaomi, Oppo, Samsung) pause apps to save battery. In App info, open Battery and choose Unrestricted or allow background activity."),
             leading = { Bubble(Glyph.Battery) }, onClick = { context.startActivity(appSettings) },
         )
     }
 }
 
 private fun syncLine(s: SyncStatus): String = when {
-    s.running -> "Syncing…"
-    s.error != null -> "Couldn't sync: ${s.error.take(80)}. Tap to retry."
-    s.pending > 0 -> "${s.pending} changes waiting to upload"
-    s.lastSync != null -> "Up to date · " + DateUtils.getRelativeTimeSpanString(s.lastSync)
-    else -> "Tap to sync now"
+    s.running -> tr("Syncing…")
+    s.error != null -> tr("Couldn't sync: {0}. Tap to retry.", s.error.take(80))
+    s.pending > 0 -> tr("{0} changes waiting to upload", s.pending)
+    s.lastSync != null -> tr("Up to date · ") + DateUtils.getRelativeTimeSpanString(s.lastSync)
+    else -> tr("Tap to sync now")
 }
 
 @Composable
@@ -301,7 +313,7 @@ private fun ThemePicker() {
                     Column(
                         Modifier.weight(1f)
                             .then(if (on) Modifier.glassSelected(RoundedCornerShape(AmalRadii.Row)) else Modifier.glass(RoundedCornerShape(AmalRadii.Row)))
-                            .press(label = "${t.name} theme", role = Role.RadioButton, scale = 0.97f) {
+                            .press(label = tr("{0} theme", tr(t.name)), role = Role.RadioButton, scale = 0.97f) {
                                 ThemeState.set(context, t)
                                 // The widget follows the theme too.
                                 val app = context.applicationContext
@@ -312,11 +324,11 @@ private fun ThemePicker() {
                     ) {
                         ThemeSwatch(t)
                         Row(Modifier.padding(start = 4.dp, top = 8.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(t.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            Text(tr(t.name), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                             if (on) GlyphIcon(Glyph.Check, size = 18.dp, color = AmalColors.accent, stroke = 2.6f)
                         }
                         Text(
-                            t.note, style = MaterialTheme.typography.labelSmall, color = AmalColors.ink2,
+                            tr(t.note), style = MaterialTheme.typography.labelSmall, color = AmalColors.ink2,
                             modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 2.dp), minLines = 2, maxLines = 2,
                         )
                     }
@@ -357,17 +369,17 @@ fun PrayerSettingsScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit) {
     val p = s.profile
     var changingPlace by remember { mutableStateOf(p.latitude == null) }
     Column {
-        ScreenHeader("Prayer times", onBack = onBack)
+        ScreenHeader(tr("Prayer times"), onBack = onBack)
         Column(
             Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = AmalSpacing.screen).padding(bottom = 32.dp),
         ) {
-            SectionTitle("Location")
+            SectionTitle(tr("Location"))
             GlassCard(padding = 0.dp) {
                 SettingRow(
-                    p.locationName ?: "Not set",
-                    if (p.latitude != null) "Prayer times are worked out on the phone, offline." else "Needed for prayer times and salah tier suggestions.",
+                    p.locationName ?: tr("Not set"),
+                    if (p.latitude != null) tr("Prayer times are worked out on the phone, offline.") else tr("Needed for prayer times and salah tier suggestions."),
                     leading = { Bubble(Glyph.Pin, highlight = true) },
-                    trailing = { Text(if (changingPlace) "" else "Change", color = AmalColors.accent, style = MaterialTheme.typography.labelMedium) },
+                    trailing = { Text(if (changingPlace) "" else tr("Change"), color = AmalColors.accent, style = MaterialTheme.typography.labelMedium) },
                     onClick = { changingPlace = !changingPlace },
                 )
             }
@@ -375,7 +387,7 @@ fun PrayerSettingsScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 LocationPicker { place ->
                     val (m, a) = PrayerCalculator.suggest(place.latitude, place.longitude)
-                    vm.act("Location set. Suggested method: ${m.label}") {
+                    vm.act(tr("Location set. Suggested method: {0}", m.label)) {
                         updateProfile { it.copy(latitude = place.latitude, longitude = place.longitude, locationName = place.name, prayerMethod = m.name, asrMethod = a.name) }
                     }
                     changingPlace = false
@@ -384,9 +396,9 @@ fun PrayerSettingsScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit) {
 
             s.prayers?.let { calc ->
                 val t = calc.times(s.today())
-                SectionTitle("Today")
+                SectionTitle(tr("Today"))
                 GlassCard {
-                    listOf("Fajr" to t.fajr, "Sunrise" to t.sunrise, "Dhuhr" to t.dhuhr, "Asr" to t.asr, "Maghrib" to t.maghrib, "Isha" to t.isha).forEachIndexed { i, (n, time) ->
+                    listOf(tr("Fajr") to t.fajr, tr("Sunrise") to t.sunrise, tr("Dhuhr") to t.dhuhr, tr("Asr") to t.asr, tr("Maghrib") to t.maghrib, tr("Isha") to t.isha).forEachIndexed { i, (n, time) ->
                         if (i > 0) Divider()
                         Row(Modifier.fillMaxWidth().padding(vertical = 9.dp)) {
                             Text(n, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
@@ -396,23 +408,23 @@ fun PrayerSettingsScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit) {
                 }
             }
 
-            SectionTitle("Calculation method")
+            SectionTitle(tr("Calculation method"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PrayerMethod.entries.forEach { m ->
                     Chip(m.label, p.prayerMethod == m.name) { vm.act { updateProfile { it.copy(prayerMethod = m.name) } } }
                 }
             }
-            SectionTitle("Asr")
-            Segmented(AsrMethod.entries, AsrMethod.valueOf(p.asrMethod), { if (it == AsrMethod.HANAFI) "Hanafi" else "Standard" }) { a ->
+            SectionTitle(tr("Asr"))
+            Segmented(AsrMethod.entries, AsrMethod.valueOf(p.asrMethod), { if (it == AsrMethod.HANAFI) tr("Hanafi") else tr("Standard") }) { a ->
                 vm.act { updateProfile { it.copy(asrMethod = a.name) } }
             }
 
-            SectionTitle("Hijri date")
-            Segmented(listOf(-1, 0, 1), p.hijriOffset, { if (it == 0) "As calculated" else if (it < 0) "1 day earlier" else "1 day later" }) { o ->
+            SectionTitle(tr("Hijri date"))
+            Segmented(listOf(-1, 0, 1), p.hijriOffset, { if (it == 0) tr("As calculated") else if (it < 0) tr("1 day earlier") else tr("1 day later") }) { o ->
                 vm.act { updateProfile { it.copy(hijriOffset = o) } }
             }
             Text(
-                "Today is ${s.engine.hijri(s.today()) ?: "unknown"}. Shift it to match the moon sighting where you live.",
+                tr("Today is {0}. Shift it to match the moon sighting where you live.", s.engine.hijri(s.today()) ?: tr("unknown")),
                 style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(top = 8.dp),
             )
         }

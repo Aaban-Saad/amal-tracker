@@ -1,5 +1,6 @@
 package app.amaltracker.ui.common
 
+import app.amaltracker.i18n.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -328,7 +329,7 @@ fun ScreenHeader(title: String, onBack: (() -> Unit)? = null, trailing: @Composa
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (onBack != null) RoundIconButton(Glyph.Back, "Back", onClick = onBack)
+        if (onBack != null) RoundIconButton(Glyph.Back, tr("Back"), onClick = onBack)
         Text(
             title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp),
             modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,

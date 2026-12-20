@@ -89,8 +89,10 @@ object Levels {
  * Growth stages of the tree. Fruiting at level 24 needs 27,600 XP: a year of
  * days at about 76%, so it takes roughly a year of steady effort.
  */
-enum class GrowthStage(val minLevel: Int, val label: String) {
+enum class GrowthStage(val minLevel: Int, private val en: String) {
     SEEDLING(1, "Seedling"), SAPLING(4, "Sapling"), YOUNG(9, "Young tree"), MATURE(14, "Mature tree"), FRUITING(24, "Fruiting tree");
+
+    val label: String get() = Words.t(en)
 
     val minXp: Long get() = Levels.xpFor(minLevel)
     val next: GrowthStage? get() = entries.getOrNull(ordinal + 1)

@@ -1,5 +1,6 @@
 package app.amaltracker.ui.amals
 
+import app.amaltracker.i18n.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -58,19 +59,19 @@ import java.util.Locale
 
 fun describe(r: Recurrence): String {
     val base = when (val rule = r.rule) {
-        is Rule.Daily -> if (rule.weekdays.isEmpty()) "Daily" else rule.weekdays.sortedBy { (it + 1) % 7 }
-            .joinToString(", ") { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
-        is Rule.WeeklyQuota -> "${rule.times} times a week"
-        is Rule.MonthlyQuota -> "${rule.times} times a ${if (rule.calendar == CalendarKind.HIJRI) "Hijri " else ""}month"
-        is Rule.MonthlyDays -> "${if (rule.calendar == CalendarKind.HIJRI) "Hijri " else ""}days ${rule.days.sorted().joinToString(", ")}"
-        is Rule.Yearly -> if (rule.calendar == CalendarKind.HIJRI) "Yearly, ${rule.day} ${HijriDate.HIJRI_MONTHS[rule.month - 1]}"
-        else "Yearly, ${rule.day} ${java.time.Month.of(rule.month).getDisplayName(TextStyle.SHORT, Locale.getDefault())}"
+        is Rule.Daily -> if (rule.weekdays.isEmpty()) tr("Daily") else rule.weekdays.sortedBy { (it + 1) % 7 }
+            .joinToString(", ") { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, app.amaltracker.i18n.I18n.locale) }
+        is Rule.WeeklyQuota -> tr("{0} times a week", rule.times)
+        is Rule.MonthlyQuota -> if (rule.calendar == CalendarKind.HIJRI) tr("{0} times a Hijri month", rule.times) else tr("{0} times a month", rule.times)
+        is Rule.MonthlyDays -> tr(if (rule.calendar == CalendarKind.HIJRI) "Hijri days {0}" else "Days {0}", rule.days.sorted().joinToString(", "))
+        is Rule.Yearly -> if (rule.calendar == CalendarKind.HIJRI) tr("Yearly, {0} {1}", rule.day, tr(HijriDate.HIJRI_MONTHS[rule.month - 1]))
+        else tr("Yearly, {0} {1}", rule.day, java.time.Month.of(rule.month).getDisplayName(TextStyle.SHORT, app.amaltracker.i18n.I18n.locale))
     }
     val season = when (val m = r.season?.hijriMonth) {
-        9 -> " in Ramadan"
-        12 -> " in Dhul Hijjah"
+        9 -> tr(" in Ramadan")
+        12 -> tr(" in Dhul Hijjah")
         null -> ""
-        else -> " in ${HijriDate.HIJRI_MONTHS[m - 1]}"
+        else -> tr(" in {0}", tr(HijriDate.HIJRI_MONTHS[m - 1]))
     }
     return base + season
 }
@@ -85,17 +86,17 @@ fun MyAmalsScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit, onNew: () 
     val archived = s.amals.filter { it.state == AmalState.ARCHIVED && it.mine }
 
     Column {
-        ScreenHeader("My amals", onBack = onBack) { RoundIconButton(Glyph.Plus, "New amal", size = 44.dp, onClick = onNew) }
+        ScreenHeader(tr("My amals"), onBack = onBack) { RoundIconButton(Glyph.Plus, tr("New amal"), size = 44.dp, onClick = onNew) }
         Column(
             Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = AmalSpacing.screen).padding(bottom = 32.dp),
         ) {
-            Section("Built in", active.filter { it.isBuiltIn }) { selected = it.id }
-            Section("Your own", active.filter { it.mine }, empty = "Tap + to make your own amal.") { selected = it.id }
+            Section(tr("Built in"), active.filter { it.isBuiltIn }) { selected = it.id }
+            Section(tr("Your own"), active.filter { it.mine }, empty = tr("Tap + to make your own amal.")) { selected = it.id }
             val fromGroups = active.filter { !it.isBuiltIn && !it.mine }
-            if (fromGroups.isNotEmpty()) Section("From your groups", fromGroups) { selected = it.id }
-            if (replacements.isNotEmpty()) Section("Replacement amals", replacements) { selected = it.id }
-            if (hidden.isNotEmpty()) Section("Hidden built-ins", hidden) { selected = it.id }
-            if (archived.isNotEmpty()) Section("Archived", archived) { selected = it.id }
+            if (fromGroups.isNotEmpty()) Section(tr("From your groups"), fromGroups) { selected = it.id }
+            if (replacements.isNotEmpty()) Section(tr("Replacement amals"), replacements) { selected = it.id }
+            if (hidden.isNotEmpty()) Section(tr("Hidden built-ins"), hidden) { selected = it.id }
+            if (archived.isNotEmpty()) Section(tr("Archived"), archived) { selected = it.id }
         }
     }
 
@@ -122,7 +123,7 @@ private fun Section(title: String, amals: List<AmalInfo>, empty: String? = null,
                     Text(a.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
                     Text(summary(a), style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
                 }
-                if (!a.required) Tag("Optional", Tone.Rest)
+                if (!a.required) Tag(tr("Optional"), Tone.Rest)
                 GlyphIcon(Glyph.Chevron, size = 16.dp, color = AmalColors.ink3)
             }
         }
@@ -133,8 +134,8 @@ private fun summary(a: AmalInfo): String {
     val v = a.latest
     val goal = when {
         v.recurrence.isQuota -> null
-        a.trackingType == TrackingType.COUNT -> "goal ${v.target}${a.template.unit?.let { " $it" } ?: ""}"
-        a.trackingType == TrackingType.DURATION -> "goal ${v.target} min"
+        a.trackingType == TrackingType.COUNT -> tr("goal {0}", listOfNotNull(v.target, a.template.unit?.let { tr(it) }).joinToString(" "))
+        a.trackingType == TrackingType.DURATION -> tr("goal {0} min", v.target)
         else -> null
     }
     return listOfNotNull(a.category.displayName, describe(v.recurrence), goal).joinToString(" · ")
@@ -163,9 +164,9 @@ private fun AmalActions(a: AmalInfo, s: Snapshot, vm: MainViewModel, onEdit: () 
             GlassCard(padding = 0.dp) {
                 val by = requiredBy
                 if (by != null) {
-                    ToggleRow("Required", "$by requires it, so it can't be made optional.", checked = true, enabled = false) {}
+                    ToggleRow(tr("Required"), tr("{0} requires it, so it can't be made optional.", by), checked = true, enabled = false) {}
                 } else {
-                    ToggleRow("Required", "Optional amals count only when done. Applies from today.", a.required) { req ->
+                    ToggleRow(tr("Required"), tr("Optional amals count only when done. Applies from today."), a.required) { req ->
                         vm.act { setRequired(a.id, req) }
                     }
                 }
@@ -173,7 +174,7 @@ private fun AmalActions(a: AmalInfo, s: Snapshot, vm: MainViewModel, onEdit: () 
             Spacer(Modifier.height(10.dp))
         }
         if (a.state == AmalState.ACTIVE) {
-            Label("Reminder")
+            Label(tr("Reminder"))
             ReminderPicker(Reminder.parse(a.user?.reminder), s.prayers != null, a.prayer) { r ->
                 vm.act { setReminder(a.id, r?.encode()) }
             }
@@ -182,27 +183,27 @@ private fun AmalActions(a: AmalInfo, s: Snapshot, vm: MainViewModel, onEdit: () 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (a.viaGroup != null || (!a.isBuiltIn && !a.mine)) {
                 Text(
-                    "A group you're in has this amal, so it stays on your list. It leaves when a group admin archives it, or when you leave the group.",
+                    tr("A group you're in has this amal, so it stays on your list. It leaves when a group admin archives it, or when you leave the group."),
                     style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                 )
             } else if (a.isBuiltIn) {
                 if (a.state == AmalState.ACTIVE) {
-                    SecondaryButton("Hide from my list") { vm.act("Hidden. Past days keep their score.") { hide(a.id) }; onDismiss() }
+                    SecondaryButton(tr("Hide from my list")) { vm.act(tr("Hidden. Past days keep their score.")) { hide(a.id) }; onDismiss() }
                 } else {
-                    SecondaryButton("Show on my list") { vm.act("Back on your list from today") { restore(a.id) }; onDismiss() }
+                    SecondaryButton(tr("Show on my list")) { vm.act(tr("Back on your list from today")) { restore(a.id) }; onDismiss() }
                 }
                 if (a.trackingType != TrackingType.TIERED) {
-                    SecondaryButton("Duplicate and customise") { vm.act("Copied as your own amal; the built-in is hidden") { duplicate(a.id) }; onDismiss() }
+                    SecondaryButton(tr("Duplicate and customise")) { vm.act(tr("Copied as your own amal; the built-in is hidden")) { duplicate(a.id) }; onDismiss() }
                 }
-                Text("Built-in amals can't be edited. Duplicate one to make a copy you can change.", style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
+                Text(tr("Built-in amals can't be edited. Duplicate one to make a copy you can change."), style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
             } else {
                 if (a.state == AmalState.ACTIVE) {
-                    SecondaryButton("Edit") { onDismiss(); onEdit() }
-                    SecondaryButton("Archive") { vm.act("Archived. Its history stays.") { archive(a.id) }; onDismiss() }
+                    SecondaryButton(tr("Edit")) { onDismiss(); onEdit() }
+                    SecondaryButton(tr("Archive")) { vm.act(tr("Archived. Its history stays.")) { archive(a.id) }; onDismiss() }
                 } else {
-                    SecondaryButton("Restore") { vm.act("Restored from today") { restore(a.id) }; onDismiss() }
+                    SecondaryButton(tr("Restore")) { vm.act(tr("Restored from today")) { restore(a.id) }; onDismiss() }
                 }
-                SecondaryButton("Delete permanently", color = AmalColors.error) { confirmDelete = true }
+                SecondaryButton(tr("Delete permanently"), color = AmalColors.error) { confirmDelete = true }
             }
         }
     }
@@ -212,22 +213,22 @@ private fun AmalActions(a: AmalInfo, s: Snapshot, vm: MainViewModel, onEdit: () 
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             containerColor = AmalColors.surface,
-            title = { Text("Delete ${a.name}?") },
+            title = { Text(tr("Delete {0}?", a.name)) },
             text = {
                 Text(
-                    if (n == null) "Counting logs…"
-                    else if (n == 0) "Nothing has been logged for it yet, so no score changes."
-                    else "This removes the amal and its $n ${if (n == 1) "log" else "logs"}. Past daily scores are recalculated without it. Archive instead to keep its history.",
+                    if (n == null) tr("Counting logs…")
+                    else if (n == 0) tr("Nothing has been logged for it yet, so no score changes.")
+                    else tr(if (n == 1) "This removes the amal and its 1 log. Past daily scores are recalculated without it. Archive instead to keep its history." else "This removes the amal and its {0} logs. Past daily scores are recalculated without it. Archive instead to keep its history.", n),
                 )
             },
             confirmButton = {
                 TextButton(enabled = n != null, onClick = {
-                    vm.act("Deleted") { deletePermanently(a.id) }
+                    vm.act(tr("Deleted")) { deletePermanently(a.id) }
                     confirmDelete = false
                     onDismiss()
-                }) { Text("Delete", color = AmalColors.error) }
+                }) { Text(tr("Delete"), color = AmalColors.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep it") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr("Keep it")) } },
         )
     }
 }

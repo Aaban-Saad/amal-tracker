@@ -1,5 +1,6 @@
 package app.amaltracker.ui.stats
 
+import app.amaltracker.i18n.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -91,7 +92,7 @@ private class StatsData(
 // Getters, not vals: the palette changes with the chosen theme.
 internal val Excused get() = AmalColors.rest
 private val MEMBER_COLORS get() = listOf(AmalColors.accent, AmalColors.warm, AmalColors.rest, Color(0xFFFF8FB8), AmalColors.accent2, Color(0xFFF27A6B))
-private val DAY = DateTimeFormatter.ofPattern("d MMM")
+private val DAY: DateTimeFormatter get() = DateTimeFormatter.ofPattern("d MMM", app.amaltracker.i18n.I18n.locale)
 
 internal fun tierColor(t: SalahTier): Color = when (t) {
     SalahTier.BEST -> AmalColors.accent
@@ -103,8 +104,8 @@ internal fun tierColor(t: SalahTier): Color = when (t) {
 }
 
 internal fun tierLabel(t: SalahTier, scale: SalahProfile) = when (scale) {
-    SalahProfile.MOSQUE -> when (t) { SalahTier.BEST -> "Takbir-e-ula"; SalahTier.VERY_GOOD -> "Jamaat"; SalahTier.GOOD -> "Masbuq"; SalahTier.ALONE_ON_TIME -> "Alone"; SalahTier.QADA -> "Qada"; SalahTier.MISSED -> "Missed" }
-    SalahProfile.HOME -> when (t) { SalahTier.BEST -> "Early"; SalahTier.VERY_GOOD -> "On time"; SalahTier.GOOD -> "Late"; SalahTier.QADA -> "Qada"; SalahTier.MISSED -> "Missed"; else -> t.name }
+    SalahProfile.MOSQUE -> when (t) { SalahTier.BEST -> tr("Takbir-e-ula"); SalahTier.VERY_GOOD -> tr("Jamaat"); SalahTier.GOOD -> tr("Masbuq"); SalahTier.ALONE_ON_TIME -> tr("Alone"); SalahTier.QADA -> tr("Qada"); SalahTier.MISSED -> tr("Missed") }
+    SalahProfile.HOME -> when (t) { SalahTier.BEST -> tr("Early"); SalahTier.VERY_GOOD -> tr("On time"); SalahTier.GOOD -> tr("Late"); SalahTier.QADA -> tr("Qada"); SalahTier.MISSED -> tr("Missed"); else -> t.name }
 }
 
 /**
@@ -132,31 +133,31 @@ fun StatsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainView
     }
 
     SkyColumn(sky, 138.dp) {
-        SkyHeader(sky, "Stats", "Your history, at a glance")
+        SkyHeader(sky, tr("Stats"), tr("Your history, at a glance"))
         Column(Modifier.padding(horizontal = AmalSpacing.screen), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Segmented(Range.entries, range, { it.label }) { range = it }
+            Segmented(Range.entries, range, { tr(it.label) }) { range = it }
 
             val rangePages = data?.pages?.filterKeys { it in from..today }?.values?.sum() ?: 0
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Kpi(Glyph.Bars, "Avg score", data?.avg?.let { "${(it * 100).roundToInt()}%" } ?: "–", "last ${range.days} days", Modifier.weight(1f))
-                Kpi(Glyph.Flame, "Best streak", "${cache.values.maxOfOrNull { it.overallStreak } ?: 0}", "days at 70%+", Modifier.weight(1f))
-                Kpi(Glyph.Book, "Quran", "$rangePages", "pages", Modifier.weight(1f))
+                Kpi(Glyph.Bars, tr("Avg score"), data?.avg?.let { "${(it * 100).roundToInt()}%" } ?: "–", tr("last {0} days", range.days), Modifier.weight(1f))
+                Kpi(Glyph.Flame, tr("Best streak"), "${cache.values.maxOfOrNull { it.overallStreak } ?: 0}", tr("days at 70%+"), Modifier.weight(1f))
+                Kpi(Glyph.Book, tr("Quran"), "$rangePages", tr("pages"), Modifier.weight(1f))
             }
 
-            Card("Daily score", "Line is each day, dashes the 7-day average") {
+            Card(tr("Daily score"), tr("Line is each day, dashes the 7-day average")) {
                 TrendChart(cache, maxOf(s.startDate, today.minusDays(maxOf(range.days, 14) - 1)), today)
             }
 
             val weeks = if (range == Range.YEAR) 53 else 12
-            Card("Consistency", "Last $weeks weeks, one square a day") {
+            Card(tr("Consistency"), tr("Last {0} weeks, one square a day", weeks)) {
                 Heatmap(cache, s.engine.weekStartOf(today).minusWeeks(weeks - 1L), weeks, today, s.startDate)
-                Legend(listOf("Low" to AmalColors.accent.copy(alpha = 0.25f), "Full day" to AmalColors.accent, "Excused" to Excused.copy(alpha = 0.6f)))
+                Legend(listOf(tr("Low") to AmalColors.accent.copy(alpha = 0.25f), tr("Full day") to AmalColors.accent, tr("Excused") to Excused.copy(alpha = 0.6f)))
             }
 
-            Card("Salah quality", "${if (s.scale == SalahProfile.MOSQUE) "Mosque" else "Home"} scale, share of prayers") {
+            Card(tr("Salah quality"), if (s.scale == SalahProfile.MOSQUE) tr("Mosque scale, share of prayers") else tr("Home scale, share of prayers")) {
                 val tiers = SalahTier.forProfile(s.scale)
                 val salah = data?.salah.orEmpty()
-                if (salah.values.all { it.isEmpty() }) Empty("No prayers in this range yet.")
+                if (salah.values.all { it.isEmpty() }) Empty(tr("No prayers in this range yet."))
                 else {
                     Prayer.entries.forEach { p ->
                         val counts = salah[p] ?: return@forEach
@@ -177,9 +178,9 @@ fun StatsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainView
                 }
             }
 
-            Card("By category", "Completion in this range") {
+            Card(tr("By category"), tr("Completion in this range")) {
                 val cats = data?.categories.orEmpty()
-                if (cats.isEmpty()) Empty("Nothing due in this range yet.")
+                if (cats.isEmpty()) Empty(tr("Nothing due in this range yet."))
                 cats.entries.sortedBy { it.key.ordinal }.forEach { (c, f) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(c.displayName, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(64.dp))
@@ -190,13 +191,13 @@ fun StatsScreen(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainView
             }
 
             val k = data?.khatm
-            Card("Quran khatm", k?.let {
-                "${it.pagesInto} of ${Badges.KHATM_PAGES} pages" + (if (it.completed > 0) " · ${it.completed} completed" else "") +
-                    (it.daysLeft?.takeIf { d -> d <= 3650 }?.let { d -> " · about $d days to finish at your pace" } ?: "")
+            Card(tr("Quran khatm"), k?.let {
+                tr("{0} of {1} pages", it.pagesInto, Badges.KHATM_PAGES) + (if (it.completed > 0) tr(" · {0} completed", it.completed) else "") +
+                    (it.daysLeft?.takeIf { d -> d <= 3650 }?.let { d -> tr(" · about {0} days to finish at your pace", d) } ?: "")
             } ?: "") {
                 MeterBar((k?.pagesInto ?: 0).toFloat() / Badges.KHATM_PAGES, AmalColors.rest, height = 12.dp)
                 Spacer(Modifier.height(12.dp))
-                Text("Pages per day", style = MaterialTheme.typography.labelSmall, color = AmalColors.ink2)
+                Text(tr("Pages per day"), style = MaterialTheme.typography.labelSmall, color = AmalColors.ink2)
                 PagesChart(data?.pages.orEmpty(), maxOf(s.startDate, today.minusDays(maxOf(range.days, 14) - 1)), today)
             }
 
@@ -215,15 +216,15 @@ private fun GroupComparison(vm: MainViewModel) {
     val series by produceState<List<Pair<MemberView, List<Pair<LocalDate, Double?>>>>?>(null, g.id, version) {
         value = runCatching { vm.groups.weeklyScores(g.id, 8) }.getOrDefault(emptyList())
     }
-    Card("Group comparison", "${g.group.name}, weekly score over 8 weeks") {
+    Card(tr("Group comparison"), tr("{0}, weekly score over 8 weeks", g.group.name)) {
         if (groups.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             groups.forEach { Chip(it.group.name, it.id == g.id) { gid = it.id } }
         }
         val list = series
-        if (list == null) Empty("Scoring…")
+        if (list == null) Empty(tr("Scoring…"))
         else {
             LinesChart(list.map { it.second.map { p -> p.second } }, MEMBER_COLORS)
-            Legend(list.mapIndexed { i, (m, _) -> (m.name + if (m.isMe) " (you)" else "") to MEMBER_COLORS[i % MEMBER_COLORS.size] })
+            Legend(list.mapIndexed { i, (m, _) -> (m.name + if (m.isMe) tr(" (you)") else "") to MEMBER_COLORS[i % MEMBER_COLORS.size] })
         }
     }
 }
@@ -273,7 +274,7 @@ internal fun TrendChart(cache: Map<LocalDate, DayScoreEntity>, from: LocalDate, 
     val values = days.map { cache[it]?.score }
     val avg = Stats.movingAverage(values)
     val last = values.lastOrNull { it != null }
-    val desc = "Daily score from ${from.format(DAY)} to ${to.format(DAY)}" + (last?.let { ", latest ${(it * 100).roundToInt()} percent" } ?: "")
+    val desc = tr("Daily score from {0} to {1}", from.format(DAY), to.format(DAY)) + (last?.let { tr(", latest {0} percent", (it * 100).roundToInt()) } ?: "")
     val p = AmalColors
     Canvas(Modifier.fillMaxWidth().height(150.dp).semantics { contentDescription = desc }) {
         val n = (days.size - 1).coerceAtLeast(1)
@@ -341,7 +342,7 @@ internal fun Heatmap(
             if (day in start..today) onDay(day)
         }
     }
-    Canvas(Modifier.fillMaxWidth().height(if (weeks > 20) 70.dp else 130.dp).then(tap).semantics { contentDescription = "Consistency over $weeks weeks: $full full days" }) {
+    Canvas(Modifier.fillMaxWidth().height(if (weeks > 20) 70.dp else 130.dp).then(tap).semantics { contentDescription = tr("Consistency over {0} weeks: {1} full days", weeks, full) }) {
         val gap = gapFor(weeks)
         val cw = (size.width - gap * (weeks - 1)) / weeks
         val ch = (size.height - gap * 6) / 7
@@ -366,7 +367,7 @@ private fun PagesChart(pages: Map<LocalDate, Int>, from: LocalDate, to: LocalDat
     val max = days.maxOfOrNull { pages[it] ?: 0 }?.coerceAtLeast(1) ?: 1
     val total = days.sumOf { pages[it] ?: 0 }
     val p = AmalColors
-    Canvas(Modifier.fillMaxWidth().height(64.dp).padding(top = 6.dp).semantics { contentDescription = "$total Quran pages from ${from.format(DAY)} to ${to.format(DAY)}" }) {
+    Canvas(Modifier.fillMaxWidth().height(64.dp).padding(top = 6.dp).semantics { contentDescription = tr("{0} Quran pages from {1} to {2}", total, from.format(DAY), to.format(DAY)) }) {
         val bw = size.width / days.size.coerceAtLeast(1)
         days.forEachIndexed { i, d ->
             val h = size.height * (pages[d] ?: 0) / max
@@ -382,7 +383,7 @@ private fun PagesChart(pages: Map<LocalDate, Int>, from: LocalDate, to: LocalDat
 @Composable
 private fun LinesChart(series: List<List<Double?>>, colors: List<Color>) {
     val grid = AmalColors.line
-    Canvas(Modifier.fillMaxWidth().height(140.dp).semantics { contentDescription = "Weekly scores of ${series.size} members" }) {
+    Canvas(Modifier.fillMaxWidth().height(140.dp).semantics { contentDescription = tr("Weekly scores of {0} members", series.size) }) {
         val n = ((series.maxOfOrNull { it.size } ?: 1) - 1).coerceAtLeast(1)
         fun x(i: Int) = size.width * i / n
         fun y(v: Double) = (size.height - 8f) * (1f - v.toFloat()) + 4f

@@ -1,5 +1,6 @@
 package app.amaltracker.notify
 
+import app.amaltracker.i18n.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Typeface
@@ -166,8 +167,8 @@ object WidgetArt {
             if (showPills) {
                 y += 8f
                 var px = x
-                px += pill(Glyph.Flame, if (c.streak == 1) "1 day" else "${c.streak} days", px, y, pillH, sky, f, d, p.warm) + 6f
-                if (px < x + colW - 40f) pill(Glyph.Leaf, "${c.done} of ${c.due}", px, y, pillH, sky, f, d, p.accent)
+                px += pill(Glyph.Flame, if (c.streak == 1) tr("1 day") else tr("{0} days", c.streak), px, y, pillH, sky, f, d, p.warm) + 6f
+                if (px < x + colW - 40f) pill(Glyph.Leaf, tr("{0} of {1}", c.done, c.due), px, y, pillH, sky, f, d, p.accent)
             }
 
             // Frosted bar in the theme: what is left, and a little progress capsule.

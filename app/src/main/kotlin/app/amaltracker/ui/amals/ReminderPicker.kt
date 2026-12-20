@@ -1,5 +1,6 @@
 package app.amaltracker.ui.amals
 
+import app.amaltracker.i18n.tr
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -51,7 +52,7 @@ fun ReminderPicker(value: Reminder?, hasPrayerTimes: Boolean, defaultPrayer: Pra
     val mode = when (value) { null -> Mode.OFF; is Reminder.At -> Mode.TIME; is Reminder.AroundPrayer -> Mode.PRAYER }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Segmented(Mode.entries, mode, { it.label }) { m ->
+        Segmented(Mode.entries, mode, { tr(it.label) }) { m ->
             when (m) {
                 Mode.OFF -> set(null)
                 Mode.TIME -> if (mode != Mode.TIME) picking = true
@@ -60,20 +61,20 @@ fun ReminderPicker(value: Reminder?, hasPrayerTimes: Boolean, defaultPrayer: Pra
         }
         when (value) {
             is Reminder.At -> GlassCard(padding = 0.dp) {
-                SettingRow("Remind me at ${value.describe()}", "Every day it is due. Tap to change.", onClick = { picking = true })
+                SettingRow(tr("Remind me at {0}", value.describe()), tr("Every day it is due. Tap to change."), onClick = { picking = true })
             }
             is Reminder.AroundPrayer -> {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Prayer.entries.forEach { p -> Chip(p.displayName, value.prayer == p) { set(value.copy(prayer = p)) } }
                 }
-                Segmented(listOf(-1, 1), if (value.minutes < 0) -1 else 1, { if (it < 0) "Before" else "After" }) { sign ->
+                Segmented(listOf(-1, 1), if (value.minutes < 0) -1 else 1, { if (it < 0) tr("Before") else tr("After") }) { sign ->
                     set(value.copy(minutes = sign * kotlin.math.abs(value.minutes)))
                 }
-                Stepper("Minutes", kotlin.math.abs(value.minutes), 0, 180, step = 5) { m ->
+                Stepper(tr("Minutes"), kotlin.math.abs(value.minutes), 0, 180, step = 5) { m ->
                     set(value.copy(minutes = if (value.minutes < 0) -m else m))
                 }
                 Text(
-                    if (hasPrayerTimes) value.describe() else "Set your location under Prayer times, or this reminder can't be timed.",
+                    if (hasPrayerTimes) value.describe() else tr("Set your location under Prayer times, or this reminder can't be timed."),
                     style = MaterialTheme.typography.bodySmall, color = if (hasPrayerTimes) AmalColors.ink2 else AmalColors.error,
                 )
             }
@@ -82,7 +83,7 @@ fun ReminderPicker(value: Reminder?, hasPrayerTimes: Boolean, defaultPrayer: Pra
         if (value != null && !canExactAlarm(context)) {
             GlassCard(padding = 0.dp) {
                 SettingRow(
-                    "Allow exact alarms", "Without it, Android may deliver reminders some minutes late.",
+                    tr("Allow exact alarms"), tr("Without it, Android may deliver reminders some minutes late."),
                     onClick = { context.startActivity(exactAlarmSettings(context)) },
                 )
             }
@@ -107,9 +108,9 @@ fun ReminderPicker(value: Reminder?, hasPrayerTimes: Boolean, defaultPrayer: Pra
                 )
             },
             confirmButton = {
-                TextButton(onClick = { set(Reminder.At(LocalTime.of(state.hour, state.minute))); picking = false }) { Text("Set") }
+                TextButton(onClick = { set(Reminder.At(LocalTime.of(state.hour, state.minute))); picking = false }) { Text(tr("Set")) }
             },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(tr("Cancel")) } },
         )
     }
 }

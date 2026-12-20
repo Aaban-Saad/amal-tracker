@@ -1,5 +1,6 @@
 package app.amaltracker.data.repo
 
+import app.amaltracker.i18n.tr
 import app.amaltracker.data.local.GroupAmalEntity
 
 /**
@@ -23,7 +24,7 @@ object GroupLocks {
     ): Map<String, String> = buildMap {
         for (e in current.sortedBy { it.addedAt }) {
             if (e.removedAt != null || e.templateId in this) continue
-            if (e.required ?: ownRequired(e.templateId) ?: continue) put(e.templateId, groupName(e.groupId) ?: "Your group")
+            if (e.required ?: ownRequired(e.templateId) ?: continue) put(e.templateId, groupName(e.groupId) ?: tr("Your group"))
         }
     }
 

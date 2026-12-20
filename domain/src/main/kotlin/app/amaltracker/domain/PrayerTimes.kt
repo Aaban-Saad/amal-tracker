@@ -10,8 +10,10 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-enum class Prayer(val displayName: String) {
-    FAJR("Fajr"), DHUHR("Dhuhr"), ASR("Asr"), MAGHRIB("Maghrib"), ISHA("Isha")
+enum class Prayer(private val en: String) {
+    FAJR("Fajr"), DHUHR("Dhuhr"), ASR("Asr"), MAGHRIB("Maghrib"), ISHA("Isha");
+
+    val displayName: String get() = Words.t(en)
 }
 
 enum class PrayerMethod(val label: String, internal val adhan: CalculationMethod) {
@@ -28,9 +30,11 @@ enum class PrayerMethod(val label: String, internal val adhan: CalculationMethod
     MOON_SIGHTING("Moonsighting Committee", CalculationMethod.MOON_SIGHTING_COMMITTEE),
 }
 
-enum class AsrMethod(val label: String) {
+enum class AsrMethod(private val en: String) {
     STANDARD("Standard (Shafi, Maliki, Hanbali)"),
-    HANAFI("Hanafi"),
+    HANAFI("Hanafi");
+
+    val label: String get() = Words.t(en)
 }
 
 /** Start and end of each prayer's time on one amal day, in local time. */

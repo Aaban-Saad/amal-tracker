@@ -1,5 +1,6 @@
 package app.amaltracker.ui.profile
 
+import app.amaltracker.i18n.tr
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -76,31 +77,31 @@ fun LocationPicker(onPicked: (Place) -> Unit) {
     var query by remember { mutableStateOf("") }
 
     fun fetch() {
-        status = "Finding you…"
+        status = tr("Finding you…")
         scope.launch {
             val loc = currentLocation(context)
             if (loc == null) {
-                status = "Couldn't get a location. Pick your city below."
+                status = tr("Couldn't get a location. Pick your city below.")
             } else {
                 status = null
-                onPicked(Place(loc.latitude, loc.longitude, "My location (%.2f, %.2f)".format(Locale.US, loc.latitude, loc.longitude)))
+                onPicked(Place(loc.latitude, loc.longitude, tr("My location ({0})", "%.2f, %.2f".format(Locale.US, loc.latitude, loc.longitude))))
             }
         }
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) fetch() else status = "Location is off. Pick your city below."
+        if (ok) fetch() else status = tr("Location is off. Pick your city below.")
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SecondaryButton("Use my location", glyph = Glyph.Pin) {
+        SecondaryButton(tr("Use my location"), glyph = Glyph.Pin) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) fetch()
             else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
         }
         status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2) }
         OutlinedTextField(
             value = query, onValueChange = { query = it }, singleLine = true,
-            label = { Text("Or search a city") },
+            label = { Text(tr("Or search a city")) },
             modifier = Modifier.fillMaxWidth(), colors = fieldColors(), shape = RoundedCornerShape(AmalRadii.Field),
         )
         val matches = CITIES.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
@@ -116,7 +117,7 @@ fun LocationPicker(onPicked: (Place) -> Unit) {
                     onClick = { onPicked(Place(c.latitude, c.longitude, c.label)) },
                 )
             }
-            if (matches.isEmpty()) Text("No match", Modifier.padding(16.dp), color = AmalColors.ink2)
+            if (matches.isEmpty()) Text(tr("No match"), Modifier.padding(16.dp), color = AmalColors.ink2)
         }
     }
 }

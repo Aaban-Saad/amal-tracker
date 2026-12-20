@@ -14,8 +14,8 @@ enum class SalahProfile { MOSQUE, HOME }
  * that scale.
  */
 enum class SalahTier(
-    val mosqueLabel: String?,
-    val homeLabel: String?,
+    private val mosqueEn: String?,
+    private val homeEn: String?,
     val mosquePercent: Int?,
     val homePercent: Int?,
 ) {
@@ -25,6 +25,9 @@ enum class SalahTier(
     ALONE_ON_TIME("Prayed alone on time", null, 50, null),
     QADA("Qada", "Qada", 20, 20),
     MISSED("Missed", "Missed", 0, 0);
+
+    val mosqueLabel: String? get() = mosqueEn?.let(Words::t)
+    val homeLabel: String? get() = homeEn?.let(Words::t)
 
     /** Percent of the full score on [profile], or null if not offered there. */
     fun percent(profile: SalahProfile): Int? = when (profile) {

@@ -1,5 +1,6 @@
 package app.amaltracker.ui.nafs
 
+import app.amaltracker.i18n.tr
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -65,9 +66,9 @@ fun NafsIsland(
             0f, 60f, infiniteRepeatable(tween(60_000, easing = LinearEasing), RepeatMode.Restart), label = "t",
         )
     } else remember { mutableFloatStateOf(0f) }
-    val label = "${stage.label}, ${shown.name.lowercase()}" + if (resting) ", resting" else ""
+    val label = "${stage.label}, ${tr(shown.name.lowercase().replaceFirstChar { it.uppercase() })}" + if (resting) tr(", resting") else ""
 
-    Canvas(modifier.aspectRatio(300f / 320f).semantics { contentDescription = "Qalb tree: $label" }) {
+    Canvas(modifier.aspectRatio(300f / 320f).semantics { contentDescription = tr("Qalb tree: {0}", label) }) {
         val k = size.width / 300f
         scale(k, k, pivot = Offset.Zero) {
             drawIsland(time.value, shown, palette, stage.ordinal, resting, lantern, fruit, animate)

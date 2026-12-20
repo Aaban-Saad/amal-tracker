@@ -1,5 +1,6 @@
 package app.amaltracker.ui
 
+import app.amaltracker.i18n.tr
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -94,8 +95,8 @@ class MainViewModel @Inject constructor(
         val m = e.message.orEmpty()
         return when {
             e is java.io.IOException || "resolve host" in m || "HttpRequest" in e.javaClass.simpleName ->
-                "No connection. Groups need the internet for this."
-            else -> m.lineSequence().firstOrNull()?.take(120)?.replaceFirstChar { it.uppercase() } ?: "Something went wrong"
+                tr("No connection. Groups need the internet for this.")
+            else -> m.lineSequence().firstOrNull()?.take(120)?.replaceFirstChar { it.uppercase() } ?: tr("Something went wrong")
         }
     }
 
@@ -108,15 +109,15 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { syncer.onSignedIn() }
                 .onSuccess { restored -> then(restored) }
-                .onFailure { _messages.emit(it.message ?: "Sign-in failed") }
+                .onFailure { _messages.emit(it.message ?: tr("Sign-in failed")) }
         }
     }
 
     fun syncNow() {
         viewModelScope.launch {
             runCatching { syncer.syncNow() }
-                .onSuccess { _messages.emit("Synced") }
-                .onFailure { _messages.emit("Sync failed: ${it.message}") }
+                .onSuccess { _messages.emit(tr("Synced")) }
+                .onFailure { _messages.emit(tr("Sync failed: {0}", it.message)) }
         }
     }
 

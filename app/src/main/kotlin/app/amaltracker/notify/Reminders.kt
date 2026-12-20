@@ -1,5 +1,6 @@
 package app.amaltracker.notify
 
+import app.amaltracker.i18n.tr
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -103,7 +104,7 @@ class ReminderScheduler @Inject constructor(
         val due = upcomingReminders(s).filter { it.at == at }
         if (due.isEmpty() || !canNotify(context)) return
         val nm = context.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Amal reminders", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, tr("Amal reminders"), NotificationManager.IMPORTANCE_HIGH))
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE,
@@ -111,7 +112,7 @@ class ReminderScheduler @Inject constructor(
         for (d in due) {
             val text = when (val r = d.reminder) {
                 is Reminder.AroundPrayer -> r.describe()
-                is Reminder.At -> "Tap to log it"
+                is Reminder.At -> tr("Tap to log it")
             }
             nm.notify(
                 d.amal.id.hashCode(),

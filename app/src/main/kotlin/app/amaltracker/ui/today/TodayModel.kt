@@ -1,5 +1,6 @@
 package app.amaltracker.ui.today
 
+import app.amaltracker.i18n.tr
 import app.amaltracker.data.local.DayScoreEntity
 import app.amaltracker.data.local.LogEntity
 import app.amaltracker.data.repo.AmalInfo
@@ -20,36 +21,36 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
-val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm")
-val TIME_AMPM: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a")
+val TIME: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm", app.amaltracker.i18n.I18n.locale)
+val TIME_AMPM: DateTimeFormatter get() = DateTimeFormatter.ofPattern("h:mm a", app.amaltracker.i18n.I18n.locale)
 
 fun SalahTier.shortLabel(scale: SalahProfile): String = when (scale) {
     SalahProfile.MOSQUE -> when (this) {
-        SalahTier.BEST -> "Takbir-e-ula"
-        SalahTier.VERY_GOOD -> "Jamaat"
-        SalahTier.GOOD -> "Masbuq"
-        SalahTier.ALONE_ON_TIME -> "Alone"
-        SalahTier.QADA -> "Qada"
-        SalahTier.MISSED -> "Missed"
+        SalahTier.BEST -> tr("Takbir-e-ula")
+        SalahTier.VERY_GOOD -> tr("Jamaat")
+        SalahTier.GOOD -> tr("Masbuq")
+        SalahTier.ALONE_ON_TIME -> tr("Alone")
+        SalahTier.QADA -> tr("Qada")
+        SalahTier.MISSED -> tr("Missed")
     }
     SalahProfile.HOME -> when (this) {
-        SalahTier.BEST -> "Early + sunnah"
-        SalahTier.VERY_GOOD -> "On time"
-        SalahTier.GOOD -> "Late"
-        SalahTier.ALONE_ON_TIME -> "Alone"
-        SalahTier.QADA -> "Qada"
-        SalahTier.MISSED -> "Missed"
+        SalahTier.BEST -> tr("Early + sunnah")
+        SalahTier.VERY_GOOD -> tr("On time")
+        SalahTier.GOOD -> tr("Late")
+        SalahTier.ALONE_ON_TIME -> tr("Alone")
+        SalahTier.QADA -> tr("Qada")
+        SalahTier.MISSED -> tr("Missed")
     }
 }
 
 /** One or two words, to fit the narrow salah cards on Today. */
 private fun SalahTier.tileLabel(scale: SalahProfile): String = when (this) {
-    SalahTier.BEST -> if (scale == SalahProfile.MOSQUE) "Takbir" else "Early"
-    SalahTier.VERY_GOOD -> if (scale == SalahProfile.MOSQUE) "Jamaat" else "On time"
-    SalahTier.GOOD -> if (scale == SalahProfile.MOSQUE) "Masbuq" else "Late"
-    SalahTier.ALONE_ON_TIME -> "Alone"
-    SalahTier.QADA -> "Qada"
-    SalahTier.MISSED -> "Missed"
+    SalahTier.BEST -> if (scale == SalahProfile.MOSQUE) tr("Takbir") else tr("Early")
+    SalahTier.VERY_GOOD -> if (scale == SalahProfile.MOSQUE) tr("Jamaat") else tr("On time")
+    SalahTier.GOOD -> if (scale == SalahProfile.MOSQUE) tr("Masbuq") else tr("Late")
+    SalahTier.ALONE_ON_TIME -> tr("Alone")
+    SalahTier.QADA -> tr("Qada")
+    SalahTier.MISSED -> tr("Missed")
 }
 
 data class SalahCard(
@@ -61,6 +62,8 @@ data class SalahCard(
     val good: Boolean,
     val now: Boolean,
     val excused: Boolean,
+    /** Today's prayer whose time hasn't begun yet. */
+    val upcoming: Boolean = false,
 )
 
 data class AmalRow(
@@ -130,38 +133,38 @@ fun buildToday(s: Snapshot, date: LocalDate, cache: Map<LocalDate, DayScoreEntit
                 log?.tier != null -> (if (log.scale == SalahProfile.HOME.name && s.scale == SalahProfile.MOSQUE) "⌂ " else "") +
                     SalahTier.valueOf(log.tier).tileLabel(log.scale?.let { SalahProfile.valueOf(it) } ?: s.scale) to
                     (log.tier != SalahTier.MISSED.name && log.tier != SalahTier.QADA.name)
-                excused -> "Excused" to false
+                excused -> tr("Excused") to false
                 date == today && start != null && now < start -> untilText(now, start) to false
-                date == today && start != null && end != null && now < end -> "Now" to false
-                else -> "Log" to false
+                date == today && start != null && end != null && now < end -> tr("Now") to false
+                else -> tr("Log") to false
             }
-            salah += SalahCard(a, p, start, log, status, good, date == today && start != null && end != null && now >= start && now < end, excused)
+            salah += SalahCard(a, p, start, log, status, good, date == today && start != null && end != null && now >= start && now < end, excused, date == today && start != null && now < start)
             if (r.required) { due++; if (f > 0) done++ }
             continue
         }
 
         val unit = a.template.unit
         val valueText = when {
-            isQuota -> "${log?.value ?: 0} of ${r.recurrence.quotaTimes}"
+            isQuota -> tr("{0} of {1}", log?.value ?: 0, r.recurrence.quotaTimes)
             a.trackingType == TrackingType.COUNT -> "${log?.value ?: 0} / ${r.target}"
-            a.trackingType == TrackingType.DURATION -> "${log?.value ?: 0} / ${r.target} min"
+            a.trackingType == TrackingType.DURATION -> tr("{0} / {1} min", log?.value ?: 0, r.target)
             else -> null
         }
         val period = when (r.recurrence.rule) {
-            is Rule.WeeklyQuota -> " this week"
-            is Rule.MonthlyQuota -> " this month"
+            is Rule.WeeklyQuota -> tr(" this week")
+            is Rule.MonthlyQuota -> tr(" this month")
             else -> ""
         }
         val subtitle = buildString {
             append(a.category.displayName)
             when {
-                excused -> append(" · Excused")
-                isQuota -> append(" · ${r.recurrence.quotaTimes} times$period")
-                a.trackingType == TrackingType.COUNT -> append(" · goal ${r.target}${unit?.let { " $it" } ?: ""}")
-                a.trackingType == TrackingType.DURATION -> append(" · goal ${r.target} minutes")
-                !r.required -> append(" · Optional")
+                excused -> append(tr(" · Excused"))
+                isQuota -> append(tr(" · {0} times{1}", r.recurrence.quotaTimes, period))
+                a.trackingType == TrackingType.COUNT -> append(tr(" · goal {0}", listOfNotNull(r.target, unit?.let { tr(it) }).joinToString(" ")))
+                a.trackingType == TrackingType.DURATION -> append(tr(" · goal {0} minutes", r.target))
+                !r.required -> append(tr(" · Optional"))
             }
-            if (log?.late == true) append(" · logged later")
+            if (log?.late == true) append(tr(" · logged later"))
         }
         val row = AmalRow(a, subtitle, log, f >= 1.0, valueText, excused, r.required, isQuota, r.recurrence.quotaTimes)
         if (a.replacement) replacements += row else rows += row
@@ -218,7 +221,7 @@ fun displayHealth(cache: Map<LocalDate, DayScoreEntity>, date: LocalDate, today:
 
 private fun untilText(now: LocalDateTime, start: LocalDateTime): String {
     val m = Duration.between(now, start).toMinutes()
-    return if (m >= 60) "in ${m / 60}h ${m % 60}m" else "in ${m}m"
+    return if (m >= 60) tr("in {0}h {1}m", m / 60, m % 60) else tr("in {0}m", m)
 }
 
 fun pct(score: Double?): String = score?.let { (it * 100).roundToInt().toString() } ?: "–"
