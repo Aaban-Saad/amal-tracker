@@ -19,11 +19,12 @@ enum class SalahTier(
     val mosquePercent: Int?,
     val homePercent: Int?,
 ) {
-    BEST("Takbir-e-ula in jamaat", "Within 15 minutes of the adhan, with sunnah", 100, 100),
+    BEST("Takbir-e-ula in jamaat", "Early in its time, with sunnah", 100, 100),
     VERY_GOOD("In jamaat", "Within its time", 85, 80),
     GOOD("Masbuq (joined late)", "Late in its time", 70, 60),
     ALONE_ON_TIME("Prayed alone on time", null, 50, null),
-    QADA("Qada", "Qada", 20, 20),
+    QADA("Qada", "Qada", 0, 0),
+    /** Kept only to read old logs; it is no longer offered. An unlogged prayer counts as missed. */
     MISSED("Missed", "Missed", 0, 0);
 
     val mosqueLabel: String? get() = mosqueEn?.let(Words::t)
@@ -36,26 +37,33 @@ enum class SalahTier(
     }
 
     companion object {
-        /** Tiers offered on [profile], best first. */
+        /** Tiers on [profile], best first, the legacy MISSED included (for stats). */
         fun forProfile(profile: SalahProfile): List<SalahTier> =
             entries.filter { it.percent(profile) != null }
 
-        /** How long after the adhan the home top tier stays open. */
-        const val HOME_BEST_WINDOW_MINUTES = 15
+        /** Tiers a person can pick when logging on [profile], best first. */
+        fun pickable(profile: SalahProfile): List<SalahTier> = forProfile(profile) - MISSED
+
+        /** Tiers whose percent is fixed: qada and missed always score 0. */
+        val FIXED_ZERO = setOf(QADA, MISSED)
+
+        /** The home top tier lasts the first third of the prayer's time, at most this long. */
+        const val HOME_BEST_MAX_MINUTES = 60L
     }
 }
 
 /** Percent for [tier] on [scale], with group or amal overrides keyed "home.BEST" or "mosque.QADA". */
 fun SalahTier.percent(scale: SalahProfile, overrides: Map<String, Int>): Int? {
     val base = percent(scale) ?: return null
+    if (this in SalahTier.FIXED_ZERO) return 0
     return (overrides["${scale.name.lowercase()}.$name"] ?: base).coerceIn(0, 100)
 }
 
 /** Where a prayed-at time falls within a prayer's time. */
 enum class SalahTiming {
-    /** Before the adhan: not yet valid. */
+    /** Before the time begins: not yet valid. */
     BEFORE_TIME,
-    /** Within 15 minutes of the adhan, the 15th minute included. */
+    /** In the first third of the time (at most 60 minutes), its last minute included. */
     EARLY,
     /** Later, but before the last 30 minutes. */
     IN_TIME,
@@ -68,6 +76,17 @@ enum class SalahTiming {
 object SalahTiers {
     const val LATE_WINDOW_MINUTES = 30L
 
+    /**
+     * When the home top tier ("early") closes: a third of the way into the
+     * prayer's time, capped at [SalahTier.HOME_BEST_MAX_MINUTES]. Short times
+     * like Maghrib get a shorter window; long ones like Dhuhr or Isha get the hour.
+     */
+    fun earlyEnd(prayer: Prayer, times: DayPrayerTimes): java.time.LocalDateTime {
+        val start = times.start(prayer)
+        val third = java.time.Duration.between(start, times.end(prayer)).toMinutes() / 3
+        return start.plusMinutes(third.coerceIn(0, SalahTier.HOME_BEST_MAX_MINUTES))
+    }
+
     fun timing(prayer: Prayer, prayedAt: java.time.LocalDateTime, times: DayPrayerTimes): SalahTiming {
         val start = times.start(prayer)
         val end = times.end(prayer)
@@ -75,7 +94,7 @@ object SalahTiers {
             prayedAt < start -> SalahTiming.BEFORE_TIME
             prayedAt >= end -> SalahTiming.QADA
             prayedAt >= end.minusMinutes(LATE_WINDOW_MINUTES) -> SalahTiming.LATE
-            prayedAt <= start.plusMinutes(SalahTier.HOME_BEST_WINDOW_MINUTES.toLong()) -> SalahTiming.EARLY
+            prayedAt <= earlyEnd(prayer, times) -> SalahTiming.EARLY
             else -> SalahTiming.IN_TIME
         }
     }
@@ -83,7 +102,7 @@ object SalahTiers {
     /**
      * The best tier the person may pick. On the home scale it comes from the
      * prayed-at time; on the mosque scale only praying after the time caps it
-     * at qada. Null means only "missed" fits (prayed before the time began).
+     * at qada. Null means no tier fits (prayed before the time began).
      */
     fun bestAllowed(scale: SalahProfile, timing: SalahTiming, withSunnah: Boolean): SalahTier? = when (timing) {
         SalahTiming.BEFORE_TIME -> null
@@ -100,8 +119,8 @@ object SalahTiers {
 
     /** Tiers the person may pick on [scale]: the suggestion and everything below it. */
     fun allowed(scale: SalahProfile, best: SalahTier?): List<SalahTier> {
-        val all = SalahTier.forProfile(scale)
-        if (best == null) return listOf(SalahTier.MISSED)
+        val all = SalahTier.pickable(scale)
+        if (best == null) return emptyList()
         return all.drop(all.indexOf(best).coerceAtLeast(0))
     }
 }

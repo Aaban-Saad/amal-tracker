@@ -52,14 +52,36 @@ class PrayerAndTierTest {
         val end = t.end(Prayer.ASR)
         assertEquals(SalahTiming.BEFORE_TIME, SalahTiers.timing(Prayer.ASR, at(asr, -1), t))
         assertEquals(SalahTiming.EARLY, SalahTiers.timing(Prayer.ASR, asr, t))
-        assertEquals(SalahTiming.EARLY, SalahTiers.timing(Prayer.ASR, at(asr, 14), t))
-        assertEquals(SalahTiming.EARLY, SalahTiers.timing(Prayer.ASR, at(asr, 15), t))
-        assertEquals(SalahTiming.IN_TIME, SalahTiers.timing(Prayer.ASR, at(asr, 16), t))
+        val early = SalahTiers.earlyEnd(Prayer.ASR, t)
+        assertEquals(SalahTiming.EARLY, SalahTiers.timing(Prayer.ASR, at(early, -1), t))
+        assertEquals(SalahTiming.EARLY, SalahTiers.timing(Prayer.ASR, early, t))
+        assertEquals(SalahTiming.IN_TIME, SalahTiers.timing(Prayer.ASR, at(early, 1), t))
         assertEquals(SalahTiming.LATE, SalahTiers.timing(Prayer.ASR, at(end, -30), t))
         assertEquals(SalahTiming.LATE, SalahTiers.timing(Prayer.ASR, at(end, -1), t))
         assertEquals(SalahTiming.QADA, SalahTiers.timing(Prayer.ASR, end, t))
         // Isha prayed after midnight is still in time; it ends at the next Fajr.
         assertEquals(SalahTiming.IN_TIME, SalahTiers.timing(Prayer.ISHA, date.plusDays(1).atTime(0, 30), t))
+    }
+
+    @Test
+    fun earlyWindowIsAThirdOfTheTimeCappedAtAnHour() {
+        for (p in Prayer.entries) {
+            val len = java.time.Duration.between(t.start(p), t.end(p)).toMinutes()
+            val early = java.time.Duration.between(t.start(p), SalahTiers.earlyEnd(p, t)).toMinutes()
+            assertEquals(minOf(60L, len / 3), early, "$p")
+            println("$p waqt $len min, early $early min")
+        }
+        // Dhuhr and Isha are long: they get the full hour. Maghrib is short.
+        assertEquals(60L, java.time.Duration.between(t.dhuhr, SalahTiers.earlyEnd(Prayer.DHUHR, t)).toMinutes())
+        assertEquals(60L, java.time.Duration.between(t.isha, SalahTiers.earlyEnd(Prayer.ISHA, t)).toMinutes())
+        assertTrue(java.time.Duration.between(t.maghrib, SalahTiers.earlyEnd(Prayer.MAGHRIB, t)).toMinutes() < 30)
+    }
+
+    @Test
+    fun qadaAndMissedAlwaysScoreZero() {
+        assertEquals(0, SalahTier.QADA.percent(SalahProfile.HOME, mapOf("home.QADA" to 20)))
+        assertEquals(0, SalahTier.QADA.percent(SalahProfile.MOSQUE, emptyMap()))
+        assertEquals(0, SalahTier.MISSED.percent(SalahProfile.MOSQUE, emptyMap()))
     }
 
     @Test
@@ -81,11 +103,11 @@ class PrayerAndTierTest {
     @Test
     fun canPickLowerButNotHigher() {
         assertEquals(
-            listOf(SalahTier.GOOD, SalahTier.QADA, SalahTier.MISSED),
+            listOf(SalahTier.GOOD, SalahTier.QADA),
             SalahTiers.allowed(SalahProfile.HOME, SalahTier.GOOD),
         )
-        assertEquals(listOf(SalahTier.MISSED), SalahTiers.allowed(SalahProfile.HOME, null))
-        assertEquals(6, SalahTiers.allowed(SalahProfile.MOSQUE, SalahTier.BEST).size)
+        assertEquals(emptyList(), SalahTiers.allowed(SalahProfile.HOME, null))
+        assertEquals(5, SalahTiers.allowed(SalahProfile.MOSQUE, SalahTier.BEST).size)
     }
 
     @Test

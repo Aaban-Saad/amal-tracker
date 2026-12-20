@@ -564,7 +564,7 @@ private fun SettingsSheet(vm: MainViewModel, g: GroupView, onDismiss: () -> Unit
         }
         SalahProfile.entries.forEach { scale ->
             SectionTitle(if (scale == SalahProfile.MOSQUE) tr("Mosque scale") else tr("Home scale"), trailing = tr("% of full"))
-            SalahTier.forProfile(scale).filter { it != SalahTier.MISSED && it != SalahTier.BEST }.forEach { t ->
+            SalahTier.forProfile(scale).filter { it !in SalahTier.FIXED_ZERO && it != SalahTier.BEST }.forEach { t ->
                 val key = "${scale.name.lowercase()}.${t.name}"
                 val base = t.percent(scale) ?: 0
                 Stepper(t.label(scale), t.percent(scale, tiers) ?: base, 0, 100, step = 5, flat = true) { v ->
@@ -573,7 +573,7 @@ private fun SettingsSheet(vm: MainViewModel, g: GroupView, onDismiss: () -> Unit
                 Spacer(Modifier.height(6.dp))
             }
         }
-        Text(tr("The best tier is always 100%. Changes rescore every week."), style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
+        Text(tr("The best tier is always 100% and qada 0%. Changes rescore every week."), style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
         Spacer(Modifier.height(12.dp))
         PrimaryButton(tr("Save"), enabled = name.isNotBlank()) {
             val t = tiers.toMap()

@@ -8,16 +8,16 @@ class SalahTierTest {
     @Test
     fun mosqueScaleMatchesPlan() {
         assertEquals(
-            listOf(100, 85, 70, 50, 20, 0),
-            SalahTier.forProfile(SalahProfile.MOSQUE).map { it.percent(SalahProfile.MOSQUE) },
+            listOf(100, 85, 70, 50, 0),
+            SalahTier.pickable(SalahProfile.MOSQUE).map { it.percent(SalahProfile.MOSQUE) },
         )
     }
 
     @Test
     fun homeScaleSkipsPrayedAlone() {
         assertEquals(
-            listOf(100, 80, 60, 20, 0),
-            SalahTier.forProfile(SalahProfile.HOME).map { it.percent(SalahProfile.HOME) },
+            listOf(100, 80, 60, 0),
+            SalahTier.pickable(SalahProfile.HOME).map { it.percent(SalahProfile.HOME) },
         )
         assertNull(SalahTier.ALONE_ON_TIME.percent(SalahProfile.HOME))
     }

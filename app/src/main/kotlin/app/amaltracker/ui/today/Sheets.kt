@@ -141,7 +141,7 @@ fun AmalSheet(onDismiss: () -> Unit, footer: (@Composable () -> Unit)? = null, c
 
 private fun scaleLabel(p: SalahProfile) = if (p == SalahProfile.MOSQUE) tr("Mosque") else tr("Home")
 
-private fun tierDescription(t: SalahTier, scale: SalahProfile): String = when (scale) {
+private fun tierDescription(t: SalahTier, scale: SalahProfile, earlyUntil: String?): String = when (scale) {
     SalahProfile.MOSQUE -> when (t) {
         SalahTier.BEST -> tr("With the first takbir in jamaat")
         SalahTier.VERY_GOOD -> tr("Joined the congregation")
@@ -151,7 +151,8 @@ private fun tierDescription(t: SalahTier, scale: SalahProfile): String = when (s
         SalahTier.MISSED -> tr("Not prayed")
     }
     SalahProfile.HOME -> when (t) {
-        SalahTier.BEST -> tr("Within 15 minutes of the adhan, with the sunnah")
+        SalahTier.BEST -> earlyUntil?.let { tr("Early in its time (until {0}), with the sunnah", it) }
+            ?: tr("Early in its time, with the sunnah")
         SalahTier.VERY_GOOD -> tr("Within its time")
         SalahTier.GOOD -> tr("In the last 30 minutes of its time")
         SalahTier.ALONE_ON_TIME -> ""
@@ -178,12 +179,13 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
     val prayer = card.prayer
     val now = s.now()
     val initialAt: LocalDateTime = log?.prayedAt?.let { LocalDateTime.parse(it) } ?: run {
-        // A new log defaults to 15 minutes after the adhan, the last minute
-        // of the home top tier. If it is still earlier than that today, use now.
+        // A new log defaults to the last minute of the home top tier (a third
+        // of the way into the time, at most an hour). If it is still earlier
+        // than that today, use now.
         val start = times?.start(prayer)
-        val default = start?.plusMinutes(SalahTier.HOME_BEST_WINDOW_MINUTES.toLong())
+        val default = times?.let { SalahTiers.earlyEnd(prayer, it) }
         when {
-            default == null -> if (date == s.today()) now else date.atTime(12, 0)
+            start == null || default == null -> if (date == s.today()) now else date.atTime(12, 0)
             date == s.today() && now >= start && now < default -> now
             else -> default
         }
@@ -200,6 +202,7 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
     val allowed = SalahTiers.allowed(scale, best)
     if (tier != null && tier !in allowed) tier = null
     val overrides = card.amal.latest.tiers
+    val earlyUntil = times?.let { SalahTiers.earlyEnd(prayer, it).format(TIME_AMPM) }
     // Only an easier scale than your own needs a reason: home when yours is mosque.
     val needsReason = scale == SalahProfile.HOME && s.scale == SalahProfile.MOSQUE
 
@@ -237,7 +240,7 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
             Column {
                 Text(prayer.displayName, style = MaterialTheme.typography.titleLarge)
                 Text(
-                    times?.let { tr("Adhan {0} · ends {1}", it.start(prayer).format(TIME_AMPM), it.end(prayer).format(TIME_AMPM)) }
+                    times?.let { tr("Starts {0} · ends {1}", it.start(prayer).format(TIME_AMPM), it.end(prayer).format(TIME_AMPM)) }
                         ?: tr("Set your location in Profile for prayer times"),
                     style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                 )
@@ -296,17 +299,17 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
         Spacer(Modifier.height(16.dp))
         if (timing == SalahTiming.BEFORE_TIME) {
             Text(
-                tr("That time is before {0} begins. Change the time, or mark it missed.", prayer.displayName),
+                tr("That time is before {0} begins. Change the time.", prayer.displayName),
                 style = MaterialTheme.typography.bodySmall, color = AmalColors.warm, modifier = Modifier.padding(bottom = 8.dp),
             )
         } else if (timing != null && scale == SalahProfile.HOME) {
             Text(
-                tr("Suggested from the time: {0}. You can pick a lower tier, not a higher one.", tierTitle(best ?: SalahTier.MISSED, scale)),
+                tr("Suggested from the time: {0}. You can pick a lower tier, not a higher one.", tierTitle(best ?: SalahTier.QADA, scale)),
                 style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2, modifier = Modifier.padding(bottom = 8.dp),
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SalahTier.forProfile(scale).forEach { t ->
+            SalahTier.pickable(scale).forEach { t ->
                 val enabled = t in allowed
                 val on = t == tier
                 val shape = RoundedCornerShape(AmalRadii.Option)
@@ -328,7 +331,7 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
                     Column(Modifier.weight(1f)) {
                         Text(tierTitle(t, scale), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
                         Text(
-                            if (enabled) tierDescription(t, scale) else tr("Not available for the time you prayed"),
+                            if (enabled) tierDescription(t, scale, earlyUntil) else tr("Not available for the time you prayed"),
                             style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                         )
                     }
