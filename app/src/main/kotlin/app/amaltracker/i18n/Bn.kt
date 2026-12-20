@@ -325,7 +325,7 @@ val BN: Map<String, String> = hashMapOf(
     " · goal {0} minutes" to " · লক্ষ্য {0} মিনিট",
     " · Optional" to " · ঐচ্ছিক",
     " · logged later" to " · পরে লগ করা",
-    "in {0}h {1}m" to "{0}ঘ {1}মি পর",
+    "in {0}h {1}m" to "{0}টা {1}মি পর",
     "in {0}m" to "{0} মিনিট পর",
     "Close" to "বন্ধ করুন",
     "With the first takbir in jamaat" to "জামাতে প্রথম তাকবীরের সাথে",
