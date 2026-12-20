@@ -128,6 +128,7 @@ fun TodayScreen(
     sky: Sky,
     onNewAmal: () -> Unit,
     onOpenQalb: () -> Unit,
+    onQibla: () -> Unit,
 ) {
     // One tick a second, only while Today is on screen. The page itself rebuilds once a minute
     // (so "in 2h 5m" and "Now" stay right); only the waqt timer reads every tick.
@@ -144,7 +145,7 @@ fun TodayScreen(
     val uri = LocalUriHandler.current
 
     SkyColumn(sky, 330.dp) {
-        Hero(s, model, sky, clock, onNewAmal = onNewAmal, onCalendar = { showCalendar = true }, onOpenQalb = onOpenQalb)
+        Hero(s, model, sky, clock, onNewAmal = onNewAmal, onCalendar = { showCalendar = true }, onOpenQalb = onOpenQalb, onQibla = onQibla)
         DateStrip(s.startDate, today, date, cache) { dateText = it.toString() }
 
         update?.let { u ->
@@ -286,7 +287,7 @@ private fun plusOne(row: AmalRow, date: LocalDate, vm: MainViewModel): (() -> Un
  * the left, and the qalb tree floating over the hills on the right.
  */
 @Composable
-private fun Hero(s: Snapshot, m: TodayModel, sky: Sky, clock: State<LocalDateTime>, onNewAmal: () -> Unit, onCalendar: () -> Unit, onOpenQalb: () -> Unit) {
+private fun Hero(s: Snapshot, m: TodayModel, sky: Sky, clock: State<LocalDateTime>, onNewAmal: () -> Unit, onCalendar: () -> Unit, onOpenQalb: () -> Unit, onQibla: () -> Unit) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Box(Modifier.fillMaxWidth().height(top + 330.dp)) {
         SkyScene(sky, Modifier.fillMaxSize(), moon = Offset(214f, 146f), moonR = 16f, mosqueX = 200f, mosqueY = 120f, mosqueScale = 0.72f)
@@ -297,6 +298,7 @@ private fun Hero(s: Snapshot, m: TodayModel, sky: Sky, clock: State<LocalDateTim
                 Text(m.date.format(DAY_TITLE), style = MaterialTheme.typography.headlineSmall, color = sky.ink)
                 m.hijri?.let { Text(it.toString(), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = sky.ink2) }
             }
+            RoundIconButton(Glyph.Compass, tr("Qibla"), sky = sky, onClick = onQibla)
             RoundIconButton(Glyph.Calendar, tr("Pick a date"), sky = sky, onClick = onCalendar)
             RoundIconButton(Glyph.Plus, tr("New amal"), sky = sky, onClick = onNewAmal)
         }

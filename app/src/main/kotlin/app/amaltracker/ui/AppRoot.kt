@@ -70,6 +70,7 @@ import app.amaltracker.ui.stats.StatsScreen
 import app.amaltracker.ui.onboarding.OnboardingScreen
 import app.amaltracker.ui.profile.PrayerSettingsScreen
 import app.amaltracker.ui.profile.ProfileScreen
+import app.amaltracker.ui.qibla.QiblaScreen
 import app.amaltracker.ui.theme.AmalColors
 import app.amaltracker.ui.theme.AmalSpacing
 import app.amaltracker.ui.theme.BackdropBox
@@ -116,6 +117,7 @@ private fun Main(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainVie
                 onMyAmals = { nav.navigate("myamals") },
                 onExcuses = { nav.navigate("excuses") },
                 onPrayer = { nav.navigate("prayer") },
+                onQibla = { nav.navigate("qibla") },
                 onGroup = { nav.navigate("group/$it") },
                 onIntro = { intro = true },
             )
@@ -164,7 +166,10 @@ private fun Main(s: Snapshot, cache: Map<LocalDate, DayScoreEntity>, vm: MainVie
             BackdropBox { ExcusesScreen(s, vm, onBack = { nav.popBackStack() }) }
         }
         composable("prayer") {
-            BackdropBox { PrayerSettingsScreen(s, vm, onBack = { nav.popBackStack() }) }
+            BackdropBox { PrayerSettingsScreen(s, vm, onBack = { nav.popBackStack() }, onQibla = { nav.navigate("qibla") }) }
+        }
+        composable("qibla") {
+            BackdropBox { QiblaScreen(s, vm, onBack = { nav.popBackStack() }) }
         }
     }
     if (intro) QalbIntro { QalbIntroPrefs.markSeen(context); intro = false }
@@ -188,6 +193,7 @@ private fun Tabs(
     onMyAmals: () -> Unit,
     onExcuses: () -> Unit,
     onPrayer: () -> Unit,
+    onQibla: () -> Unit,
     onGroup: (String) -> Unit,
     onIntro: () -> Unit,
 ) {
@@ -201,7 +207,7 @@ private fun Tabs(
         key(current) {
             Box(Modifier.fillMaxSize().enterMotion()) {
                 when (current) {
-                    Tab.TODAY -> TodayScreen(s, cache, vm, sky, onNewAmal, onOpenQalb = { tab = Tab.NAFS.ordinal })
+                    Tab.TODAY -> TodayScreen(s, cache, vm, sky, onNewAmal, onOpenQalb = { tab = Tab.NAFS.ordinal }, onQibla = onQibla)
                     Tab.GROUPS -> GroupsTab(s, vm, sky, onGroup)
                     Tab.NAFS -> NafsScreen(s, cache, sky, onIntro)
                     Tab.STATS -> StatsScreen(s, cache, vm, sky)

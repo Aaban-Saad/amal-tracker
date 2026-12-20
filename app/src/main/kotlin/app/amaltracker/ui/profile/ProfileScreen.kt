@@ -67,6 +67,7 @@ import app.amaltracker.notify.canExactAlarm
 import app.amaltracker.notify.canNotify
 import app.amaltracker.notify.exactAlarmSettings
 import app.amaltracker.notify.TodayWidget
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -377,7 +378,7 @@ private fun ThemeSwatch(t: AmalPalette) {
 
 /** Location, calculation method, Asr method and Hijri offset. */
 @Composable
-fun PrayerSettingsScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit) {
+fun PrayerSettingsScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit, onQibla: () -> Unit) {
     val p = s.profile
     var changingPlace by remember { mutableStateOf(p.latitude == null) }
     Column {
@@ -403,6 +404,17 @@ fun PrayerSettingsScreen(s: Snapshot, vm: MainViewModel, onBack: () -> Unit) {
                         updateProfile { it.copy(latitude = place.latitude, longitude = place.longitude, locationName = place.name, prayerMethod = m.name, asrMethod = a.name) }
                     }
                     changingPlace = false
+                }
+            }
+
+            if (p.latitude != null && p.longitude != null) {
+                Spacer(Modifier.height(10.dp))
+                GlassCard(padding = 0.dp) {
+                    val b = app.amaltracker.domain.Qibla.bearing(p.latitude, p.longitude)
+                    SettingRow(
+                        tr("Qibla"), tr("{0}° from north ({1}). Open the compass.", b.roundToInt(), app.amaltracker.domain.Qibla.point(b)),
+                        leading = { Bubble(Glyph.Compass) }, onClick = onQibla,
+                    )
                 }
             }
 
