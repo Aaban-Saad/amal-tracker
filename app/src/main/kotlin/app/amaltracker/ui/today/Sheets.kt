@@ -141,7 +141,9 @@ fun AmalSheet(onDismiss: () -> Unit, footer: (@Composable () -> Unit)? = null, c
 
 private fun scaleLabel(p: SalahProfile) = if (p == SalahProfile.MOSQUE) tr("Mosque") else tr("Home")
 
-private fun tierDescription(t: SalahTier, scale: SalahProfile, earlyUntil: String?): String = when (scale) {
+private class HomeWindows(val earlyUntil: String, val lateFrom: String, val end: String)
+
+private fun tierDescription(t: SalahTier, scale: SalahProfile, w: HomeWindows?): String = when (scale) {
     SalahProfile.MOSQUE -> when (t) {
         SalahTier.BEST -> tr("With the first takbir in jamaat")
         SalahTier.VERY_GOOD -> tr("Joined the congregation")
@@ -151,10 +153,10 @@ private fun tierDescription(t: SalahTier, scale: SalahProfile, earlyUntil: Strin
         SalahTier.MISSED -> tr("Not prayed")
     }
     SalahProfile.HOME -> when (t) {
-        SalahTier.BEST -> earlyUntil?.let { tr("Early in its time (until {0}), with the sunnah", it) }
+        SalahTier.BEST -> w?.let { tr("Early in its time (until {0}), with the sunnah", it.earlyUntil) }
             ?: tr("Early in its time, with the sunnah")
-        SalahTier.VERY_GOOD -> tr("Within its time")
-        SalahTier.GOOD -> tr("In the last 30 minutes of its time")
+        SalahTier.VERY_GOOD -> w?.let { tr("Within its time, before {0}", it.lateFrom) } ?: tr("Within its time")
+        SalahTier.GOOD -> w?.let { tr("From {0} until it ends at {1}", it.lateFrom, it.end) } ?: tr("Late in its time")
         SalahTier.ALONE_ON_TIME -> ""
         SalahTier.QADA -> tr("Made up after the time")
         SalahTier.MISSED -> tr("Not prayed")
@@ -202,7 +204,13 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
     val allowed = SalahTiers.allowed(scale, best)
     if (tier != null && tier !in allowed) tier = null
     val overrides = card.amal.latest.tiers
-    val earlyUntil = times?.let { SalahTiers.earlyEnd(prayer, it).format(TIME_AMPM) }
+    val windows = times?.let {
+        HomeWindows(
+            SalahTiers.earlyEnd(prayer, it).format(TIME_AMPM),
+            SalahTiers.lateStart(prayer, it).format(TIME_AMPM),
+            it.end(prayer).format(TIME_AMPM),
+        )
+    }
     // Only an easier scale than your own needs a reason: home when yours is mosque.
     val needsReason = scale == SalahProfile.HOME && s.scale == SalahProfile.MOSQUE
 
@@ -331,7 +339,7 @@ fun SalahSheet(s: Snapshot, card: SalahCard, date: LocalDate, vm: MainViewModel,
                     Column(Modifier.weight(1f)) {
                         Text(tierTitle(t, scale), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
                         Text(
-                            if (enabled) tierDescription(t, scale, earlyUntil) else tr("Not available for the time you prayed"),
+                            if (enabled) tierDescription(t, scale, windows) else tr("Not available for the time you prayed"),
                             style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2,
                         )
                     }

@@ -56,7 +56,9 @@ class PrayerAndTierTest {
         assertEquals(SalahTiming.EARLY, SalahTiers.timing(Prayer.ASR, at(early, -1), t))
         assertEquals(SalahTiming.EARLY, SalahTiers.timing(Prayer.ASR, early, t))
         assertEquals(SalahTiming.IN_TIME, SalahTiers.timing(Prayer.ASR, at(early, 1), t))
-        assertEquals(SalahTiming.LATE, SalahTiers.timing(Prayer.ASR, at(end, -30), t))
+        val late = SalahTiers.lateStart(Prayer.ASR, t)
+        assertEquals(SalahTiming.IN_TIME, SalahTiers.timing(Prayer.ASR, at(late, -1), t))
+        assertEquals(SalahTiming.LATE, SalahTiers.timing(Prayer.ASR, late, t))
         assertEquals(SalahTiming.LATE, SalahTiers.timing(Prayer.ASR, at(end, -1), t))
         assertEquals(SalahTiming.QADA, SalahTiers.timing(Prayer.ASR, end, t))
         // Isha prayed after midnight is still in time; it ends at the next Fajr.
@@ -64,15 +66,16 @@ class PrayerAndTierTest {
     }
 
     @Test
-    fun earlyWindowIsAThirdOfTheTimeCappedAtAnHour() {
+    fun windowsAreQuartersCapped() {
         for (p in Prayer.entries) {
             val len = java.time.Duration.between(t.start(p), t.end(p)).toMinutes()
             val early = java.time.Duration.between(t.start(p), SalahTiers.earlyEnd(p, t)).toMinutes()
-            assertEquals(minOf(60L, len / 3), early, "$p")
-            println("$p waqt $len min, early $early min")
+            val late = java.time.Duration.between(SalahTiers.lateStart(p, t), t.end(p)).toMinutes()
+            assertEquals(minOf(60L, len / 4), early, "$p")
+            assertEquals(minOf(30L, len / 4), late, "$p")
+            assertTrue(len - early - late >= early, "$p on time keeps the most room")
+            println("$p waqt $len min: early $early, on time ${len - early - late}, late $late")
         }
-        // Dhuhr and Isha are long: they get the full hour. Maghrib is short.
-        assertEquals(60L, java.time.Duration.between(t.dhuhr, SalahTiers.earlyEnd(Prayer.DHUHR, t)).toMinutes())
         assertEquals(60L, java.time.Duration.between(t.isha, SalahTiers.earlyEnd(Prayer.ISHA, t)).toMinutes())
         assertTrue(java.time.Duration.between(t.maghrib, SalahTiers.earlyEnd(Prayer.MAGHRIB, t)).toMinutes() < 30)
     }

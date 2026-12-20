@@ -47,7 +47,7 @@ enum class SalahTier(
         /** Tiers whose percent is fixed: qada and missed always score 0. */
         val FIXED_ZERO = setOf(QADA, MISSED)
 
-        /** The home top tier lasts the first third of the prayer's time, at most this long. */
+        /** The home top tier lasts the first quarter of the prayer's time, at most this long. */
         const val HOME_BEST_MAX_MINUTES = 60L
     }
 }
@@ -63,29 +63,35 @@ fun SalahTier.percent(scale: SalahProfile, overrides: Map<String, Int>): Int? {
 enum class SalahTiming {
     /** Before the time begins: not yet valid. */
     BEFORE_TIME,
-    /** In the first third of the time (at most 60 minutes), its last minute included. */
+    /** In the first quarter of the time (at most 60 minutes), its last minute included. */
     EARLY,
-    /** Later, but before the last 30 minutes. */
+    /** Between the early and late windows. */
     IN_TIME,
-    /** In the last 30 minutes before the time ends. */
+    /** In the last quarter of the time (at most 30 minutes). */
     LATE,
     /** After the time ended. */
     QADA,
 }
 
 object SalahTiers {
-    const val LATE_WINDOW_MINUTES = 30L
+    const val LATE_MAX_MINUTES = 30L
+
+    private fun quarter(prayer: Prayer, times: DayPrayerTimes): Long =
+        java.time.Duration.between(times.start(prayer), times.end(prayer)).toMinutes() / 4
 
     /**
-     * When the home top tier ("early") closes: a third of the way into the
-     * prayer's time, capped at [SalahTier.HOME_BEST_MAX_MINUTES]. Short times
-     * like Maghrib get a shorter window; long ones like Dhuhr or Isha get the hour.
+     * When the home top tier ("early") closes: a quarter of the way into the
+     * prayer's time, capped at [SalahTier.HOME_BEST_MAX_MINUTES]. With the late
+     * window also a quarter, a short time like Maghrib splits 1:2:1 and the
+     * middle "on time" tier keeps the most room; long ones like Dhuhr or Isha
+     * get the full hour.
      */
-    fun earlyEnd(prayer: Prayer, times: DayPrayerTimes): java.time.LocalDateTime {
-        val start = times.start(prayer)
-        val third = java.time.Duration.between(start, times.end(prayer)).toMinutes() / 3
-        return start.plusMinutes(third.coerceIn(0, SalahTier.HOME_BEST_MAX_MINUTES))
-    }
+    fun earlyEnd(prayer: Prayer, times: DayPrayerTimes): java.time.LocalDateTime =
+        times.start(prayer).plusMinutes(quarter(prayer, times).coerceIn(0, SalahTier.HOME_BEST_MAX_MINUTES))
+
+    /** When "late in its time" begins: the last quarter of the time, at most [LATE_MAX_MINUTES]. */
+    fun lateStart(prayer: Prayer, times: DayPrayerTimes): java.time.LocalDateTime =
+        times.end(prayer).minusMinutes(quarter(prayer, times).coerceIn(0, LATE_MAX_MINUTES))
 
     fun timing(prayer: Prayer, prayedAt: java.time.LocalDateTime, times: DayPrayerTimes): SalahTiming {
         val start = times.start(prayer)
@@ -93,7 +99,7 @@ object SalahTiers {
         return when {
             prayedAt < start -> SalahTiming.BEFORE_TIME
             prayedAt >= end -> SalahTiming.QADA
-            prayedAt >= end.minusMinutes(LATE_WINDOW_MINUTES) -> SalahTiming.LATE
+            prayedAt >= lateStart(prayer, times) -> SalahTiming.LATE
             prayedAt <= earlyEnd(prayer, times) -> SalahTiming.EARLY
             else -> SalahTiming.IN_TIME
         }
