@@ -463,7 +463,7 @@ private fun WaqtTimer(times: DayPrayerTimes, clock: State<LocalDateTime>, sky: S
         Text(
             if (w.current) "${w.start.format(TIME_AMPM)} – ${w.end.format(TIME_AMPM)}"
             // Upcoming waqt (only between sunrise and Dhuhr): its own times, not Fajr's past end.
-            else tr("Starts {0} · ends {1}", w.start.format(TIME_AMPM), w.end.format(TIME_AMPM)),
+            else tr("Starts {0} · ends {1}", w.start.format(TIME_AMPM).nbsp(), w.end.format(TIME_AMPM).nbsp()),
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"), color = sky.ink2,
         )
         Box(Modifier.padding(top = 6.dp).fillMaxWidth(0.95f).height(5.dp).clip(PillShape).background(sky.line)) {
@@ -471,6 +471,9 @@ private fun WaqtTimer(times: DayPrayerTimes, clock: State<LocalDateTime>, sky: S
         }
     }
 }
+
+/** "2:56 PM" never wraps between the time and PM. */
+private fun String.nbsp() = replace(' ', '\u00A0')
 
 @Composable
 private fun SunTime(glyph: Glyph, label: String, at: LocalDateTime) {
