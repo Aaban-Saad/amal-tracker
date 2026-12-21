@@ -185,6 +185,10 @@ class Syncer @Inject constructor(
             // The tree is extra: a failure here must not fail the sync.
             runCatching { publishQalb(uid) }
             _status.update { it.copy(running = false) }
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            // Cancelled (for example the screen that started it went away): not a failure.
+            _status.update { it.copy(running = false) }
+            throw e
         } catch (e: Exception) {
             _status.update { it.copy(running = false, error = e.message ?: e.toString()) }
             throw e

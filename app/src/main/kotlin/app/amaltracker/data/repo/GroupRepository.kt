@@ -276,7 +276,7 @@ class GroupRepository @Inject constructor(
         val tier = l.tier?.let { runCatching { SalahTier.valueOf(it) }.getOrNull() }
         return when {
             tier != null -> tier.shortLabel(runCatching { SalahProfile.valueOf(l.scale ?: scale ?: "HOME") }.getOrDefault(SalahProfile.HOME))
-            t.trackingType == TrackingType.COUNT.name -> "${l.value}${t.unit?.let { " $it" } ?: ""}"
+            t.trackingType == TrackingType.COUNT.name -> "${l.value}${t.unit?.let { " " + tr(it) } ?: ""}"
             t.trackingType == TrackingType.DURATION.name -> tr("{0} min", l.value)
             l.periodKey.length != 10 -> "${l.value}×"
             else -> tr("Done")

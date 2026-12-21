@@ -438,7 +438,7 @@ private fun WaqtTimer(times: DayPrayerTimes, clock: State<LocalDateTime>, sky: S
     val f = (Duration.between(from, now).seconds.toFloat() / Duration.between(from, to).seconds.coerceAtLeast(1)).coerceIn(0f, 1f)
     val label = if (w.current) tr("{0} ends in", w.prayer.displayName) else tr("{0} starts in", w.prayer.displayName)
 
-    Column(Modifier.clearAndSetSemantics { contentDescription = "$label $big:${"%02d".format(ss)}" }) {
+    Column(Modifier.clearAndSetSemantics { contentDescription = digits("$label $big:${"%02d".format(ss)}") }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Orb(Category.SALAH, w.prayer, size = 14.dp)
             Text(label, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = sky.ink, maxLines = 1)

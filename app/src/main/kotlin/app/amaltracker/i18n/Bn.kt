@@ -359,7 +359,7 @@ val BN: Map<String, String> = hashMapOf(
     "Less" to "কম",
     "Type the count" to "সংখ্যা লিখুন",
     "Goal of {0} reached" to "{0}-এর লক্ষ্য পূরণ হয়েছে",
-    "of {0} {1}, {2} to go" to "{0} {1}-এর মধ্যে, আর {2} বাকি",
+    "of {0} {1}, {2} to go" to "মোট {0} {1}, আর {2} বাকি",
     "More" to "বেশি",
     "Type" to "লিখুন",
     "Tap the number to type it, or hold + or - to go faster." to "লিখতে সংখ্যায় ট্যাপ করুন, অথবা দ্রুত বাড়াতে-কমাতে + বা - চেপে ধরুন।",

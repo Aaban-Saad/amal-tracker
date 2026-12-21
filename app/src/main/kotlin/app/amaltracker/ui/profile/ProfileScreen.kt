@@ -1,5 +1,6 @@
 package app.amaltracker.ui.profile
 
+import app.amaltracker.i18n.trRaw
 import app.amaltracker.i18n.I18n
 import app.amaltracker.i18n.Lang
 import app.amaltracker.i18n.tr
@@ -196,8 +197,9 @@ fun ProfileScreen(s: Snapshot, xp: Long, vm: MainViewModel, sky: Sky, onMyAmals:
                     )
                 }
             }
-            Text(
-                tr("Version {0}", BuildConfig.VERSION_NAME) + when {
+            // Version and commit stay in Latin digits in any language, as on GitHub.
+            androidx.compose.material3.Text(
+                trRaw("Version {0}", BuildConfig.VERSION_NAME) + when {
                     !UpdateChecker.enabled -> tr(" · local build")
                     update == null -> ""
                     else -> tr(" · update available")
