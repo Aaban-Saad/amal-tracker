@@ -93,7 +93,7 @@ class PrayerWidget : AppWidgetProvider() {
                 v.setTextViewText(
                     R.id.pw_range,
                     if (w.current) "${w.start.format(TIME_AMPM)} –\n${w.end.format(TIME_AMPM)}"
-                    else tr("Fajr ended at sunrise, {0}", t.sunrise.format(TIME_AMPM)),
+                    else tr("Starts {0} · ends {1}", w.start.format(TIME_AMPM), w.end.format(TIME_AMPM)),
                 )
             } else {
                 v.setViewVisibility(R.id.pw_timer, View.GONE)

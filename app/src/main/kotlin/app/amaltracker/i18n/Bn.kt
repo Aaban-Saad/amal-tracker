@@ -663,7 +663,6 @@ val BN: Map<String, String> = hashMapOf(
     // Today's waqt timer
     "{0} ends in" to "{0} শেষ হতে বাকি",
     "{0} starts in" to "{0} শুরু হতে বাকি",
-    "Fajr ended at sunrise, {0}" to "সূর্যোদয়ে ফজর শেষ, {0}",
     "to {0}" to "{0} পর্যন্ত",
     "Today’s score {0}" to "আজকের স্কোর {0}",
     "Streak {0} days" to "স্ট্রিক {0} দিন",

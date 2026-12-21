@@ -462,7 +462,8 @@ private fun WaqtTimer(times: DayPrayerTimes, clock: State<LocalDateTime>, sky: S
         }
         Text(
             if (w.current) "${w.start.format(TIME_AMPM)} – ${w.end.format(TIME_AMPM)}"
-            else tr("Fajr ended at sunrise, {0}", times.sunrise.format(TIME_AMPM).replace(' ', '\u00A0')), // no break inside "6:36 AM"
+            // Upcoming waqt (only between sunrise and Dhuhr): its own times, not Fajr's past end.
+            else tr("Starts {0} · ends {1}", w.start.format(TIME_AMPM), w.end.format(TIME_AMPM)),
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"), color = sky.ink2,
         )
         Box(Modifier.padding(top = 6.dp).fillMaxWidth(0.95f).height(5.dp).clip(PillShape).background(sky.line)) {
