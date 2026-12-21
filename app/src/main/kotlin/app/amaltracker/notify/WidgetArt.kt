@@ -235,13 +235,15 @@ object WidgetArt {
             this.color = color.toArgb()
             if (glow != null && glow.alpha > 0f) setShadowLayer(14f * d, 0f, 0f, glow.toArgb())
         }
-        val shown = if (maxW != null) TextUtils.ellipsize(s, paint, maxOf(0f, maxW) * d, TextUtils.TruncateAt.END).toString() else s
+        val local = app.amaltracker.i18n.digits(s)
+        val shown = if (maxW != null) TextUtils.ellipsize(local, paint, maxOf(0f, maxW) * d, TextUtils.TruncateAt.END).toString() else local
         drawIntoCanvas { it.nativeCanvas.drawText(shown, x * d, y * d, paint) }
         return paint.measureText(shown) / d
     }
 
     /** A glass pill on the sky with a line icon, as on the Today tab. Returns its width in dp. */
-    private fun DrawScope.pill(glyph: Glyph, label: String, x: Float, top: Float, h: Float, sky: Sky, f: Fonts, d: Float, tint: Color): Float {
+    private fun DrawScope.pill(glyph: Glyph, text: String, x: Float, top: Float, h: Float, sky: Sky, f: Fonts, d: Float, tint: Color): Float {
+        val label = app.amaltracker.i18n.digits(text)
         val paint = TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = f.medium; textSize = 12f * d }
         val icon = 13f
         val w = 7f + icon + 4f + paint.measureText(label) / d + 9f

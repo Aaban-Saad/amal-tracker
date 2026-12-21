@@ -1,5 +1,6 @@
 package app.amaltracker.ui.today
 
+import app.amaltracker.i18n.digits
 import app.amaltracker.i18n.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -43,7 +44,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.Text
+import app.amaltracker.ui.common.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
@@ -326,9 +327,9 @@ private fun Hero(s: Snapshot, m: TodayModel, sky: Sky, clock: State<LocalDateTim
         Column(Modifier.padding(top = top + 10.dp, start = 20.dp, bottom = 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(end = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text(tr("Assalamu alaikum, {0}", s.profile.displayName), style = MaterialTheme.typography.bodyMedium, color = sky.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(tr("Assalamu alaikum, {0}", s.profile.displayName), style = MaterialTheme.typography.bodyMedium, color = sky.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     BasicText(
-                        m.date.format(DAY_TITLE), style = MaterialTheme.typography.headlineSmall.copy(color = sky.ink), maxLines = 1,
+                        digits(m.date.format(DAY_TITLE)), style = MaterialTheme.typography.headlineSmall.copy(color = sky.ink), maxLines = 1,
                         autoSize = TextAutoSize.StepBased(16.sp, MaterialTheme.typography.headlineSmall.fontSize),
                     )
                     m.hijri?.let { Text(it.toString(), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = sky.ink2, maxLines = 1) }
@@ -449,7 +450,7 @@ private fun WaqtTimer(times: DayPrayerTimes, clock: State<LocalDateTime>, sky: S
         Row(verticalAlignment = Alignment.Bottom) {
             // Shrinks rather than clips when "12:59" meets a narrow phone.
             BasicText(
-                big,
+                digits(big),
                 style = MaterialTheme.typography.displayMedium.copy(color = sky.ink, fontFeatureSettings = "tnum", shadow = Shadow(sky.textGlow, Offset.Zero, 40f)),
                 maxLines = 1, autoSize = TextAutoSize.StepBased(28.sp, MaterialTheme.typography.displayMedium.fontSize),
                 modifier = Modifier.weight(1f, fill = false),
@@ -604,7 +605,7 @@ private fun SalahTile(card: SalahCard, glowing: Boolean, modifier: Modifier, onC
                 .padding(horizontal = 7.dp, vertical = 2.dp),
         ) {
             BasicText(
-                card.status, maxLines = 1, autoSize = TextAutoSize.StepBased(9.sp, 12.sp),
+                digits(card.status), maxLines = 1, autoSize = TextAutoSize.StepBased(9.sp, 12.sp),
                 style = MaterialTheme.typography.labelSmall.copy(color = ink, textAlign = TextAlign.Center),
             )
         }

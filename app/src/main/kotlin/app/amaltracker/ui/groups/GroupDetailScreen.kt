@@ -1,5 +1,6 @@
 package app.amaltracker.ui.groups
 
+import app.amaltracker.i18n.trRaw
 import app.amaltracker.i18n.tr
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -25,7 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import app.amaltracker.ui.common.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -438,7 +439,8 @@ private fun Members(vm: MainViewModel, g: GroupView, onMember: (String) -> Unit,
 
     GlassCard {
         Text(tr("Invite code"), style = MaterialTheme.typography.labelMedium, color = AmalColors.ink2)
-        Text(code, style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Monospace, letterSpacing = 3.sp), color = AmalColors.accent)
+        // The code stays in Latin digits in any language: people type it in.
+        androidx.compose.material3.Text(code, style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Monospace, letterSpacing = 3.sp), color = AmalColors.accent)
         Text(tr("Anyone with the code or link can join."), style = MaterialTheme.typography.bodySmall, color = AmalColors.ink2)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -501,7 +503,7 @@ private fun Members(vm: MainViewModel, g: GroupView, onMember: (String) -> Unit,
 }
 
 private fun share(context: Context, name: String, link: String, code: String) {
-    val text = tr("Join my group \"{0}\" on Amal Tracker: {1}\n(or enter the code {2} under Groups)", name, link, code)
+    val text = trRaw("Join my group \"{0}\" on Amal Tracker: {1}\n(or enter the code {2} under Groups)", name, link, code)
     context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), tr("Invite to {0}", name)))
 }
 

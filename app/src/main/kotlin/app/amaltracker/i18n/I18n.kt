@@ -29,7 +29,7 @@ object I18n {
         private set
 
     fun load(context: Context) {
-        Words.translate = { tr(it) }
+        Words.translate = { trRaw(it) }
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val code = p.getString(KEY, null)
         chosen = code != null
@@ -46,12 +46,23 @@ object I18n {
     val locale: Locale get() = if (lang == Lang.BN) Locale.forLanguageTag("bn-BD") else Locale.getDefault()
 }
 
-/** [en] in the chosen language; English when there is no translation. */
-fun tr(en: String): String = if (I18n.lang == Lang.BN) BN[en] ?: en else en
+/** [en] in the chosen language, digits untouched; English when there is no translation. */
+fun trRaw(en: String): String = if (I18n.lang == Lang.BN) BN[en] ?: en else en
 
-/** [en] with {0}, {1}… filled from [args], in the chosen language. */
-fun tr(en: String, vararg args: Any?): String {
-    var s = tr(en)
+/** [en] with {0}, {1}… filled from [args], digits untouched: for text that leaves the app, like an invite. */
+fun trRaw(en: String, vararg args: Any?): String {
+    var s = trRaw(en)
     args.forEachIndexed { i, a -> s = s.replace("{$i}", a.toString()) }
     return s
 }
+
+/** [en] in the chosen language, with its numbers in that language too. */
+fun tr(en: String): String = digits(trRaw(en))
+
+/** [en] with {0}, {1}… filled from [args], in the chosen language. */
+fun tr(en: String, vararg args: Any?): String = digits(trRaw(en, *args))
+
+/** Numbers in the chosen language's digits: 0-9 become ০-৯ in Bangla. */
+fun digits(s: String): String =
+    if (I18n.lang != Lang.BN || s.none { it in '0'..'9' }) s
+    else buildString(s.length) { s.forEach { append(if (it in '0'..'9') '০' + (it - '0') else it) } }

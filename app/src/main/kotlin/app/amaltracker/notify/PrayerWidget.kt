@@ -92,7 +92,7 @@ class PrayerWidget : AppWidgetProvider() {
                 v.setTextViewText(R.id.pw_label, if (w.current) tr("{0} ends in", w.prayer.displayName) else tr("{0} starts in", w.prayer.displayName))
                 v.setTextViewText(
                     R.id.pw_range,
-                    if (w.current) "${w.start.format(TIME_AMPM)} –\n${w.end.format(TIME_AMPM)}"
+                    if (w.current) app.amaltracker.i18n.digits("${w.start.format(TIME_AMPM)} –\n${w.end.format(TIME_AMPM)}")
                     else tr("Starts {0} · ends {1}", w.start.format(TIME_AMPM), w.end.format(TIME_AMPM)),
                 )
             } else {
@@ -104,7 +104,7 @@ class PrayerWidget : AppWidgetProvider() {
                 val glow = w != null && w.prayer == p
                 v.setInt(col, "setBackgroundResource", if (glow) R.drawable.widget_now else 0)
                 v.setTextViewText(name, p.displayName)
-                v.setTextViewText(start, t.start(p).format(TIME))
+                v.setTextViewText(start, app.amaltracker.i18n.digits(t.start(p).format(TIME)))
                 v.setTextViewText(end, tr("to {0}", t.end(p).format(TIME)))
             }
             v.setTextViewText(R.id.pw_sunrise, tr("Sunrise") + " " + t.sunrise.format(TIME_AMPM))

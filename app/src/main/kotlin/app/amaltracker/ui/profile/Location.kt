@@ -1,5 +1,6 @@
 package app.amaltracker.ui.profile
 
+import app.amaltracker.i18n.trRaw
 import app.amaltracker.i18n.tr
 import android.Manifest
 import android.annotation.SuppressLint
@@ -20,7 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import app.amaltracker.ui.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,7 +85,7 @@ fun LocationPicker(onPicked: (Place) -> Unit) {
                 status = tr("Couldn't get a location. Pick your city below.")
             } else {
                 status = null
-                onPicked(Place(loc.latitude, loc.longitude, tr("My location ({0})", "%.2f, %.2f".format(Locale.US, loc.latitude, loc.longitude))))
+                onPicked(Place(loc.latitude, loc.longitude, trRaw("My location ({0})", "%.2f, %.2f".format(Locale.US, loc.latitude, loc.longitude))))
             }
         }
     }
