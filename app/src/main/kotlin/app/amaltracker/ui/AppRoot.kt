@@ -21,6 +21,9 @@ import app.amaltracker.ui.theme.boxShadow
 import app.amaltracker.ui.theme.press
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -92,6 +95,12 @@ fun AppRoot(vm: MainViewModel = hiltViewModel()) {
             AppState.NeedsSetup -> OnboardingScreen(vm)
             is AppState.Ready -> Main(st.snapshot, cache, vm)
         }
+        // 3-button navigation is transparent (edge to edge): give it a backdrop so scrolled content
+        // doesn't run under the buttons. With gesture navigation this is only a thin strip.
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars)
+                .background(AmalColors.bg.copy(alpha = 0.94f)),
+        )
         SnackbarHost(
             snackbar,
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = AmalSpacing.navClearance, start = 16.dp, end = 16.dp),

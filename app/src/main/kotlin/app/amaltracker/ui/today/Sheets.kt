@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -93,6 +95,9 @@ fun AmalSheet(onDismiss: () -> Unit, footer: (@Composable () -> Unit)? = null, c
         sheetState = state,
         containerColor = AmalColors.surface,
         scrimColor = Color(0x8C03040E),
+        // The content pads for the navigation bar itself (navigationBarsPadding below), inside its
+        // gradient, so the last button always clears the gesture/3-button bar. The sheet keeps the status bar.
+        contentWindowInsets = { WindowInsets.statusBars },
         shape = RoundedCornerShape(topStart = AmalRadii.Sheet, topEnd = AmalRadii.Sheet),
         dragHandle = {
             // The handle, and a close button at the top right as in the template.
@@ -116,7 +121,7 @@ fun AmalSheet(onDismiss: () -> Unit, footer: (@Composable () -> Unit)? = null, c
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
-                .padding(bottom = 16.dp),
+                .padding(bottom = 24.dp),
         ) { content() }
         // With a footer, the content scrolls and the footer stays pinned under it.
         else Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(AmalColors.surface, AmalColors.bg2)))) {
@@ -133,7 +138,7 @@ fun AmalSheet(onDismiss: () -> Unit, footer: (@Composable () -> Unit)? = null, c
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .navigationBarsPadding()
-                    .padding(top = 4.dp, bottom = 16.dp),
+                    .padding(top = 4.dp, bottom = 24.dp),
             ) { footer() }
         }
     }

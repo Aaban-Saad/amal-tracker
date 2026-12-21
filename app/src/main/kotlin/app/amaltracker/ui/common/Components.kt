@@ -296,7 +296,8 @@ fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, modifier:
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    label(o), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    // Two lines, centred: "Around a prayer" (and longer Bangla) no longer ellipsizes on 360dp phones.
+                    label(o), style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                     color = when {
                         on -> AmalColors.ink
                         sky != null -> sky.ink

@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -76,6 +77,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -302,19 +304,12 @@ private fun plusOne(row: AmalRow, date: LocalDate, vm: MainViewModel): (() -> Un
 @Composable
 private fun Hero(s: Snapshot, m: TodayModel, sky: Sky, clock: State<LocalDateTime>, onNewAmal: () -> Unit, onCalendar: () -> Unit, onOpenQalb: () -> Unit, onQibla: () -> Unit) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Box(Modifier.fillMaxWidth().height(top + 330.dp)) {
-        SkyScene(sky, Modifier.fillMaxSize(), moon = Offset(214f, 146f), moonR = 16f, mosqueX = 200f, mosqueY = 120f, mosqueScale = 0.72f)
-
-        Row(Modifier.fillMaxWidth().padding(top = top + 10.dp, start = 20.dp, end = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(tr("Assalamu alaikum, {0}", s.profile.displayName), style = MaterialTheme.typography.bodyMedium, color = sky.ink2, maxLines = 1)
-                Text(m.date.format(DAY_TITLE), style = MaterialTheme.typography.headlineSmall, color = sky.ink)
-                m.hijri?.let { Text(it.toString(), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = sky.ink2) }
-            }
-            RoundIconButton(Glyph.Compass, tr("Qibla"), sky = sky, onClick = onQibla)
-            RoundIconButton(Glyph.Calendar, tr("Pick a date"), sky = sky, onClick = onCalendar)
-            RoundIconButton(Glyph.Plus, tr("New amal"), sky = sky, onClick = onNewAmal)
-        }
+    // The hero flows top to bottom (a long date or wrapped chips push it taller) and the tree
+    // shrinks with the screen, so narrow phones (360dp) don't overlap text and tree.
+    BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = top + 330.dp)) {
+        val treeW = (maxWidth * 0.48f).coerceAtMost(196.dp)
+        val textW = maxWidth - treeW - 16.dp
+        SkyScene(sky, Modifier.matchParentSize(), moon = Offset(214f, 146f), moonR = 16f, mosqueX = 200f, mosqueY = 120f, mosqueScale = 0.72f)
 
         val mood = NafsMood.fromHealth(m.health.roundToInt())
         val stage = GrowthStage.forLevel(m.level)
@@ -322,17 +317,32 @@ private fun Hero(s: Snapshot, m: TodayModel, sky: Sky, clock: State<LocalDateTim
             Modifier
                 .align(Alignment.TopEnd)
                 .offset(x = 4.dp, y = top + 104.dp)
-                .width(196.dp)
+                .width(treeW)
                 .press(label = tr("Open your qalb"), role = Role.Button, scale = 0.97f, onClick = onOpenQalb),
         ) {
             NafsIsland(mood = mood, modifier = Modifier.fillMaxWidth(), stage = stage, resting = m.excusedDay, lantern = stage.hasLantern)
         }
 
-        val times = m.times
-        if (m.isToday && times != null) {
-            WaqtBlock(m, times, clock, sky, Modifier.padding(start = 20.dp, top = top + 84.dp).width(190.dp))
-        } else {
-            ScoreBlock(m, sky, Modifier.padding(start = 20.dp, top = top + 84.dp).width(170.dp))
+        Column(Modifier.padding(top = top + 10.dp, start = 20.dp, bottom = 16.dp)) {
+            Row(Modifier.fillMaxWidth().padding(end = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Assalamu alaikum, {0}", s.profile.displayName), style = MaterialTheme.typography.bodyMedium, color = sky.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(
+                        m.date.format(DAY_TITLE), style = MaterialTheme.typography.headlineSmall.copy(color = sky.ink), maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(16.sp, MaterialTheme.typography.headlineSmall.fontSize),
+                    )
+                    m.hijri?.let { Text(it.toString(), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = sky.ink2, maxLines = 1) }
+                }
+                RoundIconButton(Glyph.Compass, tr("Qibla"), sky = sky, onClick = onQibla)
+                RoundIconButton(Glyph.Calendar, tr("Pick a date"), sky = sky, onClick = onCalendar)
+                RoundIconButton(Glyph.Plus, tr("New amal"), sky = sky, onClick = onNewAmal)
+            }
+            val times = m.times
+            if (m.isToday && times != null) {
+                WaqtBlock(m, times, clock, sky, Modifier.padding(top = 2.dp).width(textW.coerceAtMost(190.dp)))
+            } else {
+                ScoreBlock(m, sky, Modifier.padding(top = 2.dp).width(textW.coerceAtMost(170.dp)))
+            }
         }
     }
 }
@@ -387,7 +397,7 @@ private fun Modifier.veil(sky: Sky) = drawBehind {
 /** Streak, done and level in one short row; on today the score leads it as a chip. */
 @Composable
 private fun ChipRow(m: TodayModel, sky: Sky, withScore: Boolean, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         if (withScore) {
             val target = m.score?.let { (it * 100).roundToInt() }
             val shown by animateIntAsState(target ?: 0, tween(650, easing = FastOutSlowInEasing), label = "score")
@@ -437,10 +447,12 @@ private fun WaqtTimer(times: DayPrayerTimes, clock: State<LocalDateTime>, sky: S
             )
         }
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(
+            // Shrinks rather than clips when "12:59" meets a narrow phone.
+            BasicText(
                 big,
-                style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum", shadow = Shadow(sky.textGlow, Offset.Zero, 40f)),
-                color = sky.ink, maxLines = 1,
+                style = MaterialTheme.typography.displayMedium.copy(color = sky.ink, fontFeatureSettings = "tnum", shadow = Shadow(sky.textGlow, Offset.Zero, 40f)),
+                maxLines = 1, autoSize = TextAutoSize.StepBased(28.sp, MaterialTheme.typography.displayMedium.fontSize),
+                modifier = Modifier.weight(1f, fill = false),
             )
             Text(
                 ":" + "%02d".format(ss),
@@ -450,8 +462,8 @@ private fun WaqtTimer(times: DayPrayerTimes, clock: State<LocalDateTime>, sky: S
         }
         Text(
             if (w.current) "${w.start.format(TIME_AMPM)} – ${w.end.format(TIME_AMPM)}"
-            else tr("Fajr ended at sunrise, {0}", times.sunrise.format(TIME_AMPM)),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"), color = sky.ink2, maxLines = 1,
+            else tr("Fajr ended at sunrise, {0}", times.sunrise.format(TIME_AMPM).replace(' ', '\u00A0')), // no break inside "6:36 AM"
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"), color = sky.ink2,
         )
         Box(Modifier.padding(top = 6.dp).fillMaxWidth(0.95f).height(5.dp).clip(PillShape).background(sky.line)) {
             if (f > 0f) Box(Modifier.fillMaxWidth(f).height(5.dp).background(if (late) AmalColors.warm else sky.ink))
